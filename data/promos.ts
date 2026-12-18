@@ -1,3 +1,5 @@
+import { isDevelopment, site } from "./site"
+
 export type Promo = {
   id: string
   /** Main line, with the amount highlighted in yellow by the banner. */
@@ -25,4 +27,7 @@ export const promos: Promo[] = [
   },
 ]
 
-export const activePromos = promos.filter((promo) => promo.active)
+const activePromos = promos.filter((promo) => promo.active)
+
+/** What the site may render: nothing in production until site.promosEnabled is true. */
+export const visiblePromos = site.promosEnabled || isDevelopment ? activePromos : []

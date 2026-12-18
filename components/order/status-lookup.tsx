@@ -5,12 +5,12 @@ import Link from "next/link"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Loader2Icon } from "lucide-react"
-import type { z } from "zod"
+import type { z } from "zod/mini"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { formatDateTime, formatRupiah } from "@/lib/format"
 import type { OrderSummary } from "@/lib/orders/types"
-import { lookupByIdSchema, lookupByPhoneSchema } from "@/lib/validations"
+import { lookupByIdForm, lookupByPhoneForm } from "@/lib/forms"
 import { StatusBadge } from "./status-badge"
 
 type Mode = "id" | "phone"
@@ -92,7 +92,7 @@ function SubmitButton({ loading }: { loading: boolean }) {
 }
 
 function ByOrderId({ onOutcome }: { onOutcome: (outcome: Outcome) => void }) {
-  const schema = lookupByIdSchema.omit({ mode: true })
+  const schema = lookupByIdForm
   const form = useForm<z.input<typeof schema>, unknown, z.output<typeof schema>>({ resolver: zodResolver(schema), defaultValues: { orderId: "" } })
   const { errors, isSubmitting } = form.formState
 
@@ -129,7 +129,7 @@ function ByOrderId({ onOutcome }: { onOutcome: (outcome: Outcome) => void }) {
 }
 
 function ByPhone({ onOutcome }: { onOutcome: (outcome: Outcome) => void }) {
-  const schema = lookupByPhoneSchema.omit({ mode: true })
+  const schema = lookupByPhoneForm
   const form = useForm<z.input<typeof schema>, unknown, z.output<typeof schema>>({ resolver: zodResolver(schema), defaultValues: { phone: "", suffix: "" } })
   const { errors, isSubmitting } = form.formState
 

@@ -5,7 +5,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import type { z } from "zod"
+import type { z } from "zod/mini"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -13,12 +13,12 @@ import { PAYMENT_GROUPS, paymentMethods } from "@/data/payment-methods"
 import { formatRupiah } from "@/lib/format"
 import type { PriceChange } from "@/lib/orders/pricing"
 import type { OrderView } from "@/lib/orders/types"
-import { checkoutFormSchema } from "@/lib/validations"
+import { checkoutForm } from "@/lib/forms"
 import { OrderDetails } from "./order-details"
 import { PriceBreakdown } from "./price-breakdown"
 
-type FormInput = z.input<typeof checkoutFormSchema>
-type FormOutput = z.output<typeof checkoutFormSchema>
+type FormInput = z.input<typeof checkoutForm>
+type FormOutput = z.output<typeof checkoutForm>
 
 type ConfirmResponse = { order?: OrderView; error?: string; code?: string; priceChange?: PriceChange }
 
@@ -33,7 +33,7 @@ export function CheckoutForm({ order, isMock }: { order: OrderView; isMock: bool
   const askContactPhone = order.kind === "pln" || order.kind === "bill"
 
   const form = useForm<FormInput, unknown, FormOutput>({
-    resolver: zodResolver(checkoutFormSchema),
+    resolver: zodResolver(checkoutForm),
     defaultValues: { paymentMethod: undefined, contactPhone: "" },
   })
   const { errors, isSubmitting } = form.formState

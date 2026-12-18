@@ -3,11 +3,12 @@
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Loader2Icon } from "lucide-react"
-import { z } from "zod"
+import type { z } from "zod/mini"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import type { BillType } from "@/lib/ppob/types"
-import { BILL_RULES, customerNumberSchema } from "@/lib/validations"
+import { BILL_RULES } from "@/lib/bill-rules"
+import { customerNumberForm } from "@/lib/forms"
 
 type Props = {
   type: BillType
@@ -19,7 +20,7 @@ type Props = {
 
 export function CustomerNumberForm({ type, loading, onSubmit, onEdit }: Props) {
   const rule = BILL_RULES[type]
-  const schema = z.object({ customerNo: customerNumberSchema(type) })
+  const schema = customerNumberForm(type)
   const {
     register,
     handleSubmit,

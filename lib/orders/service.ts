@@ -208,6 +208,8 @@ export function createOrderService({
     }
   }
 
+  // TODO(phase 3): runs on every read of a DIPROSES order, so polling clients hit the supplier every 3 s.
+  // Throttle to one status check per order per 15 s before going live (docs/backlog.md).
   async function reconcileSupplier(order: Order): Promise<Order> {
     if (!order.supplier?.submitted) return submitToSupplier(order)
     try {

@@ -4,6 +4,8 @@ Website PPOB (pulsa, paket data, token & tagihan PLN, BPJS, PDAM, internet, e-wa
 
 Stack: Next.js 16 (App Router, Cache Components), TypeScript, Tailwind CSS 4, shadcn/ui, zod + react-hook-form, Vitest, Playwright.
 
+Form di browser memakai `zod/mini` (`lib/forms.ts`) supaya bundle tetap kecil. Validasi lengkap tetap di server (`lib/validations.ts`), dan `lib/forms.test.ts` memastikan keduanya memberi hasil dan pesan yang sama.
+
 ## Menjalankan
 
 ```bash
@@ -20,6 +22,7 @@ npm run dev                  # http://localhost:3000
 | `npm test` | Unit test (Vitest): state machine, harga, validasi, rate limit, operator, order service |
 | `npm run test:e2e` | E2E (Playwright) di Chrome terpasang, ukuran layar 390px dan 1280px. Butuh `npm run dev`: dipakai ulang kalau sudah jalan |
 | `npm run build` | Build produksi |
+| `npm run check:placeholders` | Memindai HTML build produksi untuk placeholder (`[ISI ...]`, `[NAMA PT]`, `data-placeholder`, dan sejenisnya). Jalankan setelah `npm run build`. Default hanya laporan; `-- --strict` gagal kalau ada temuan (untuk CI/launch) |
 
 ## Variabel lingkungan
 
@@ -84,11 +87,12 @@ Semua ditandai `TEMPORARY` di kode:
 - **Penyimpanan order** (`lib/orders/store.ts`): di memori proses, disimpan di `globalThis` supaya tidak hilang saat hot reload. Hilang saat server restart dan tidak dibagi antar-instance. Ganti dengan database: kunci unik pada ID order dan penguncian baris.
 - **Rate limit** (`lib/rate-limit.ts`): penghitung di memori. Ganti dengan penyimpanan bersama (misalnya Redis) kalau server lebih dari satu instance. Alamat IP diambil dari `x-forwarded-for`, yang hanya bisa dipercaya di belakang proxy yang menimpanya.
 - **Supplier dan payment gateway mock** (`lib/ppob/mock-provider.ts`, `lib/payments/mock-gateway.ts`).
-- **Kode promo** tampil di banner, tetapi checkout belum punya kolom kode promo dan belum ada aturan diskon di server.
+- **Kode promo**: checkout belum punya kolom kode promo dan belum ada aturan diskon di server, jadi `promosEnabled: false` di `data/site.ts` menyembunyikan banner promo, tombol salin kode, dan menu Promo di production. Di development tetap tampil. Rencananya ada di `docs/backlog.md`.
+- **Pengecekan status ke supplier** berjalan setiap kali order `DIPROSES` dibaca, belum dibatasi. Wajib dibatasi sebelum memakai supplier asli (`docs/backlog.md`).
 
 ## Placeholder yang perlu diisi
 
-Konten dalam kurung siku adalah placeholder. Cari `[` di `data/` dan `app/` untuk daftar lengkapnya.
+Konten dalam kurung siku adalah placeholder. `npm run check:placeholders` menampilkan semua yang masih terlihat di build produksi; bagian yang disembunyikan flag (promo, newsletter, testimoni) tidak dihitung karena tidak dirender.
 
 | Placeholder | Lokasi |
 |---|---|
@@ -114,6 +118,7 @@ Selama masih template, halaman-halaman ini `noindex` dan tidak masuk sitemap. Se
 
 - [ ] Supplier dan payment gateway asli terpasang, webhook memverifikasi tanda tangan
 - [ ] Database menggantikan penyimpanan order dan rate limit di memori
-- [ ] Semua placeholder terisi, aset dari `public/icons/README.md` tersedia
+- [ ] Semua placeholder terisi, aset dari `public/icons/README.md` tersedia, `npm run check:placeholders -- --strict` lulus
+- [ ] Item `docs/backlog.md` selesai, terutama batas pengecekan status ke supplier
 - [ ] Halaman legal ditinjau ahli hukum
 - [ ] `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:e2e`, dan `npm run build` lulus

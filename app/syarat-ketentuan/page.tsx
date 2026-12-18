@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { LegalPage, type LegalSection } from "@/components/legal/legal-page"
 import { SiteContact } from "@/components/legal/site-contact"
-import { activePromos } from "@/data/promos"
+import { visiblePromos } from "@/data/promos"
 import { site } from "@/data/site"
 import { noIndex } from "@/lib/routes"
 
@@ -82,7 +82,7 @@ const sections: LegalSection[] = [
     body: (
       <>
         <p>[ISI: ketentuan umum promo, misalnya satu kode untuk satu transaksi, batas kuota, dan hak membatalkan promo yang disalahgunakan.]</p>
-        {activePromos.map((promo) => (
+        {visiblePromos.map((promo) => (
           <p key={promo.id}>
             Promo {promo.headline.toLowerCase()} {promo.amount} {promo.condition}, kode {promo.code}, berlaku sampai {promo.validUntil}. [ISI: produk yang termasuk dan
             yang dikecualikan.]

@@ -1,7 +1,7 @@
 "use client"
 
 import { CopyIcon } from "lucide-react"
-import { toast } from "sonner"
+import { notify } from "@/lib/toast"
 import { cn } from "cn"
 
 /** Small "Salin" button next to a value the buyer has to type elsewhere (VA number, token, order ID). */
@@ -9,9 +9,9 @@ export function CopyTextButton({ value, label, className }: { value: string; lab
   async function copy() {
     try {
       await navigator.clipboard.writeText(value)
-      toast.success(`${label} disalin`)
+      notify("success", `${label} disalin`)
     } catch {
-      toast.error(`${label} belum tersalin`, { description: `Salin manual: ${value}` })
+      notify("error", `${label} belum tersalin`, { description: `Salin manual: ${value}` })
     }
   }
 

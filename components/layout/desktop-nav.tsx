@@ -12,7 +12,7 @@ import {
   NavigationMenuList,
   NavigationMenuTrigger,
 } from "@/components/ui/navigation-menu"
-import { activePromos } from "@/data/promos"
+import { visiblePromos } from "@/data/promos"
 import { helpLinks, productLinks, type NavLink } from "./nav-data"
 
 const topLink =
@@ -77,7 +77,7 @@ export function DesktopNav() {
             <MenuList links={productLinks} columns={2} />
           </NavigationMenuContent>
         </NavigationMenuItem>
-        {activePromos.length > 0 && (
+        {visiblePromos.length > 0 && (
         <NavigationMenuItem>
           <NavigationMenuLink asChild>
             <Link href="/#promo" className={cn(topLink, "flex-row hover:bg-transparent")}>

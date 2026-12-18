@@ -4,7 +4,7 @@ import { services } from "@/data/products"
 import { formatWhatsAppDisplay, getWhatsAppNumber, getWhatsAppUrl, isDevelopment, site } from "@/data/site"
 import { CopyrightYear } from "./copyright-year"
 import { Logo } from "./logo"
-import { NewsletterForm } from "./newsletter-form"
+import { NewsletterLazy } from "./newsletter-lazy"
 
 const isPlaceholder = (value: string) => value.startsWith("[")
 
@@ -110,7 +110,7 @@ export function SiteFooter() {
               Info promo
             </h2>
             <p className="mt-2 mb-4 text-[15px] text-navy-muted">Kabar promo dan perubahan harga, paling banyak sebulan sekali.</p>
-            <NewsletterForm isTestMode={!site.newsletterEnabled} />
+            <NewsletterLazy isTestMode={!site.newsletterEnabled} />
           </section>
         )}
       </div>

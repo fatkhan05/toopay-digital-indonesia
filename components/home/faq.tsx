@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
+import { ChevronDownIcon } from "lucide-react"
 import { faq } from "@/data/faq"
 import { getWhatsAppUrl, site } from "@/data/site"
 
@@ -25,13 +25,15 @@ export function Faq() {
             .
           </p>
         </div>
-        <Accordion type="single" collapsible className="rounded-card border border-line bg-white px-5 sm:px-6">
+        {/* Native <details>: works before hydration and ships no JavaScript. name= keeps one answer open at a time. */}
+        <div className="rounded-card border border-line bg-white px-5 sm:px-6">
           {faq.map((item) => (
-            <AccordionItem key={item.id} value={item.id} id={`faq-${item.id}`} className="border-line">
-              <AccordionTrigger className="min-h-14 items-center py-4 text-left text-base font-bold text-ink hover:text-brand hover:no-underline focus-visible:outline-solid focus-visible:outline-3 focus-visible:outline-brand/45 [&_svg]:size-5 [&_svg]:text-ink-muted">
+            <details key={item.id} id={`faq-${item.id}`} name="faq" className="group border-line not-last:border-b">
+              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 rounded-lg py-4 text-left text-base font-bold text-ink hover:text-brand focus-visible:outline-solid focus-visible:outline-3 focus-visible:outline-brand/45 [&::-webkit-details-marker]:hidden">
                 {item.question}
-              </AccordionTrigger>
-              <AccordionContent className="pb-5 text-[15px] leading-relaxed text-ink-muted">
+                <ChevronDownIcon aria-hidden="true" className="size-5 shrink-0 text-ink-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+              </summary>
+              <div className="pb-5 text-[15px] leading-relaxed text-ink-muted">
                 {item.answer.map((paragraph) => (
                   <p key={paragraph} className="mt-2 first:mt-0">
                     {paragraph}
@@ -42,10 +44,10 @@ export function Faq() {
                     {item.link.label}
                   </Link>
                 )}
-              </AccordionContent>
-            </AccordionItem>
+              </div>
+            </details>
           ))}
-        </Accordion>
+        </div>
       </div>
     </section>
   )

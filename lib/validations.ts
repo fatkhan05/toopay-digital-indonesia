@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { PAYMENT_METHOD_IDS } from "@/data/payment-methods"
+import { BILL_RULES, MESSAGES, ORDER_SUFFIX_PATTERN, customerNumberMessages, digitsOnly } from "@/lib/bill-rules"
 import { OPERATORS, checkPhone, type OperatorId } from "@/lib/operators"
 import { WALLETS, type BillType, type WalletId } from "@/lib/ppob/types"
 
@@ -14,62 +15,19 @@ export const phoneSchema = z
   })
   .transform((value) => checkPhone(value).normalized)
 
-const digitsOnly = (value: string) => value.replace(/\D/g, "")
-
-export const BILL_RULES: Record<BillType, { label: string; fieldLabel: string; min: number; max: number; hint: string }> = {
-  "pln-prabayar": {
-    label: "Token PLN",
-    fieldLabel: "Nomor meter / ID pelanggan",
-    min: 11,
-    max: 12,
-    hint: "11 atau 12 digit, tertera di meteran atau struk token sebelumnya.",
-  },
-  "pln-pascabayar": {
-    label: "PLN Pascabayar",
-    fieldLabel: "ID pelanggan PLN",
-    min: 12,
-    max: 12,
-    hint: "12 digit, tertera di lembar tagihan listrik.",
-  },
-  bpjs: {
-    label: "BPJS Kesehatan",
-    fieldLabel: "Nomor VA BPJS",
-    min: 16,
-    max: 16,
-    hint: "16 digit nomor virtual account keluarga, di kartu atau aplikasi JKN.",
-  },
-  pdam: {
-    label: "PDAM",
-    fieldLabel: "Nomor pelanggan PDAM",
-    min: 6,
-    max: 20,
-    hint: "Tertera di rekening air bulan lalu.",
-  },
-  internet: {
-    label: "Internet & TV Kabel",
-    fieldLabel: "Nomor pelanggan",
-    min: 8,
-    max: 16,
-    hint: "Tertera di tagihan atau aplikasi penyedia internet Anda.",
-  },
-}
+export { BILL_RULES }
 
 export function customerNumberSchema(type: BillType) {
   const rule = BILL_RULES[type]
-  const lengthText =
-    rule.min === rule.max
-      ? `${rule.min} digit`
-      : `${rule.min} ${rule.max - rule.min === 1 ? "atau" : "sampai"} ${rule.max} digit`
+  const messages = customerNumberMessages(type)
   return z
     .string()
     .transform(digitsOnly)
     .pipe(
       z
         .string()
-        .min(1, `Masukkan ${rule.fieldLabel.toLowerCase()}.`)
-        .refine((value) => value.length >= rule.min && value.length <= rule.max, {
-          message: `${rule.fieldLabel} terdiri dari ${lengthText}. Periksa lagi angkanya.`,
-        })
+        .min(1, messages.empty)
+        .refine((value) => value.length >= rule.min && value.length <= rule.max, { message: messages.length })
     )
 }
 
@@ -96,12 +54,12 @@ export const productQuerySchema = z.object({
 })
 
 export const newsletterSchema = z.object({
-  email: z.email("Format email belum benar. Contoh: nama@email.com"),
+  email: z.email(MESSAGES.email),
 })
 
 // Orders. The client sends only what the buyer chose: prices are always computed on the server.
 
-export const orderIdSchema = z.string().trim().toLowerCase().pipe(z.uuid("Nomor pesanan belum lengkap. Salin dari halaman pembayaran atau struk."))
+export const orderIdSchema = z.string().trim().toLowerCase().pipe(z.uuid(MESSAGES.orderId))
 
 export const createOrderSchema = z.object({
   sku: z.string().trim().min(1).max(64).regex(/^[a-z0-9-]+$/, "Produk tidak dikenali."),
@@ -117,7 +75,7 @@ const optionalPhoneSchema = z
   .pipe(phoneSchema.optional())
 
 export const confirmOrderSchema = z.object({
-  paymentMethod: z.enum(PAYMENT_METHOD_IDS, "Pilih metode pembayaran."),
+  paymentMethod: z.enum(PAYMENT_METHOD_IDS, MESSAGES.paymentMethod),
   /** The total the buyer saw. Only compared with the server price, never charged. */
   shownTotal: z.number().int().nonnegative(),
   idempotencyKey: z.uuid(),
@@ -136,7 +94,7 @@ export const lookupByPhoneSchema = z.object({
     .string()
     .trim()
     .toLowerCase()
-    .regex(/^[0-9a-f]{4}$/, "Isi 4 karakter terakhir nomor pesanan, contoh: 3f9a."),
+    .regex(ORDER_SUFFIX_PATTERN, MESSAGES.orderSuffix),
 })
 
 export const lookupSchema = z.discriminatedUnion("mode", [lookupByIdSchema, lookupByPhoneSchema])

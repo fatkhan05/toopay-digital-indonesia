@@ -47,6 +47,11 @@ export const site = {
   authEnabled: false,
   /** The newsletter route is a mock that stores nothing, so production hides the form. */
   newsletterEnabled: false,
+  /**
+   * Promo banner, copy-code button and the "Promo" nav link. Off until checkout can validate a code
+   * (Phase 3 backlog): a code nobody can redeem must not be shown to real buyers. Development still shows them.
+   */
+  promosEnabled: false,
 
   badges,
   social,

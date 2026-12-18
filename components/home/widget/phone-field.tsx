@@ -1,13 +1,13 @@
 "use client"
 
-import type { UseFormRegisterReturn } from "react-hook-form"
+import type { ComponentProps } from "react"
 import { Input } from "@/components/ui/input"
 import type { Operator } from "@/lib/operators"
 
 type Props = {
   id: string
   label: string
-  registration: UseFormRegisterReturn
+  inputProps: ComponentProps<"input">
   operator: Operator | null
   /** Show the operator chip, which stands in for the operator logo. */
   showOperator?: boolean
@@ -15,7 +15,7 @@ type Props = {
   hint?: string
 }
 
-export function PhoneField({ id, label, registration, operator, showOperator = true, error, hint }: Props) {
+export function PhoneField({ id, label, inputProps, operator, showOperator = true, error, hint }: Props) {
   const describedBy = [error ? `${id}-error` : null, hint && !error ? `${id}-hint` : null].filter(Boolean).join(" ") || undefined
 
   return (
@@ -34,7 +34,7 @@ export function PhoneField({ id, label, registration, operator, showOperator = t
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           className="h-12 pr-28 text-lg font-semibold tracking-wide placeholder:font-normal placeholder:tracking-normal"
-          {...registration}
+          {...inputProps}
         />
         {showOperator && operator && (
           // [OPERATOR LOGO] Name chip until operator logo files exist (public/icons/README.md).

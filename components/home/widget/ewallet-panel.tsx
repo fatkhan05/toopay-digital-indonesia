@@ -1,25 +1,23 @@
 "use client"
 
 import { useState } from "react"
-import { useForm, useWatch } from "react-hook-form"
 import { checkPhone } from "@/lib/operators"
 import { productLabel, productTotal } from "@/lib/ppob/labels"
 import { WALLETS, type Product, type WalletId } from "@/lib/ppob/types"
 import { BuyFooter } from "./buy-footer"
 import { DenominationGrid } from "./denomination-grid"
 import { PhoneField } from "./phone-field"
+import { usePhoneInput } from "./use-phone-input"
 import type { WidgetSelection } from "./types"
 import { useProducts } from "./use-products"
 
 export function EwalletPanel({ active }: { active: boolean }) {
   const [walletId, setWalletId] = useState<WalletId | null>(null)
   const [picked, setPicked] = useState<Product | null>(null)
-  const { register, control, formState } = useForm<{ phone: string }>({ defaultValues: { phone: "" }, mode: "onTouched" })
-  const phone = useWatch({ control, name: "phone" })
+  const { phone, touched, inputProps } = usePhoneInput()
 
   const wallet = WALLETS.find((item) => item.id === walletId)
   const check = checkPhone(phone)
-  const touched = formState.touchedFields.phone === true
   const visibleError = check.error && (!check.incomplete || (touched && check.normalized.length > 0)) ? check.error : null
 
   const { state, retry } = useProducts(walletId ? { category: "ewallet", wallet: walletId } : null)
@@ -57,7 +55,7 @@ export function EwalletPanel({ active }: { active: boolean }) {
       <PhoneField
         id="widget-ewallet-phone"
         label={wallet ? `Nomor HP terdaftar di ${wallet.name}` : "Nomor HP terdaftar di e-wallet"}
-        registration={register("phone")}
+        inputProps={inputProps}
         operator={null}
         showOperator={false}
         error={visibleError}

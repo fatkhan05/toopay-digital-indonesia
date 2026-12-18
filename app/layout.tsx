@@ -2,8 +2,8 @@ import type { Metadata, Viewport } from "next"
 import { Plus_Jakarta_Sans } from "next/font/google"
 import { SiteFooter } from "@/components/layout/site-footer"
 import { SiteHeader } from "@/components/layout/site-header"
+import { ToasterHost } from "@/components/layout/toaster-host"
 import { WhatsAppButton } from "@/components/layout/whatsapp-button"
-import { Toaster } from "@/components/ui/sonner"
 import { site } from "@/data/site"
 import "./globals.css"
 
@@ -56,7 +56,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </main>
         <SiteFooter />
         <WhatsAppButton />
-        <Toaster position="top-center" />
+        <ToasterHost />
       </body>
     </html>
   )

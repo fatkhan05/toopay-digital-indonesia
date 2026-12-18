@@ -3,9 +3,9 @@
 import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { toast } from "sonner"
+import { notify } from "@/lib/toast"
 import { Loader2Icon } from "lucide-react"
-import { newsletterSchema } from "@/lib/validations"
+import { newsletterForm } from "@/lib/forms"
 
 type FormValues = { email: string }
 
@@ -16,7 +16,7 @@ export function NewsletterForm({ isTestMode }: { isTestMode: boolean }) {
     handleSubmit,
     reset,
     formState: { errors, isSubmitting },
-  } = useForm<FormValues>({ resolver: zodResolver(newsletterSchema), mode: "onSubmit" })
+  } = useForm<FormValues>({ resolver: zodResolver(newsletterForm), mode: "onSubmit" })
 
   const onSubmit = handleSubmit(async (values) => {
     setServerError(null)
@@ -32,7 +32,7 @@ export function NewsletterForm({ isTestMode }: { isTestMode: boolean }) {
       return
     }
     reset()
-    toast.success(isTestMode ? "Mode uji: format email benar, tetapi belum disimpan." : "Terima kasih, email Anda sudah terdaftar.")
+    notify("success", isTestMode ? "Mode uji: format email benar, tetapi belum disimpan." : "Terima kasih, email Anda sudah terdaftar.")
   })
 
   const error = errors.email?.message ?? serverError

@@ -11,11 +11,14 @@ Read `AGENTS.md` too: this is Next.js 16 with breaking changes. Check `node_modu
 | Dev server | `npm run dev` |
 | Lint | `npm run lint` |
 | Type check | `npm run typecheck` |
-| Unit tests | `npm test` (Vitest, `lib/**/*.test.ts`) |
+| Unit tests | `npm test` (Vitest, `lib/**/*.test.ts`, `scripts/**/*.test.ts`) |
 | E2E tests | `npm run test:e2e` (Playwright, installed Chrome, 390px + 1280px; needs `next dev`, reuses a running one) |
 | Production build | `npm run build` |
+| Placeholder scan | `npm run check:placeholders` after a build (report); `-- --strict` fails on findings |
 
 Quality gate after every phase: lint, typecheck, test, test:e2e and build must all pass. Check the homepage at 390px, 768px and 1280px.
+
+Performance budget for the homepage (Lighthouse mobile, production build): Performance ≥ 90, TBT < 300 ms. Below-the-fold interactive parts load through `next/dynamic` wrappers (`*-lazy.tsx`); a client component imported by a server component lands in the route bundle even when it does not render. Phase 3 work is listed in `docs/backlog.md`.
 
 ## Conventions
 
@@ -25,11 +28,11 @@ Quality gate after every phase: lint, typecheck, test, test:e2e and build must a
   - Anything reading `searchParams`, `params` at request time, `cookies()` or `headers()` goes inside `<Suspense>`.
   - `Date`, `Math.random()` and `crypto.randomUUID()` in server components need `'use cache'` or `await connection()`. See `components/layout/copyright-year.tsx`.
 - **Server-only code:** everything under `lib/ppob/` imports `server-only`. Provider calls happen only in Route Handlers and server components. Never import a provider into a client component.
-- **Validation:** zod schemas live in `lib/validations.ts` and are shared by the client forms (react-hook-form + `@hookform/resolvers/zod`) and the API routes. The server always re-validates.
+- **Validation:** full zod schemas live in `lib/validations.ts` (API routes, server only in practice). Client forms use the `zod/mini` mirrors in `lib/forms.ts` with react-hook-form + `@hookform/resolvers/zod`; never import `zod` or `lib/validations` in a client component. Keep both in step: `lib/forms.test.ts` checks they agree. Shared messages and bill rules are in `lib/bill-rules.ts`. The server always re-validates.
 - **UI primitives:** shadcn/ui (Radix) in `components/ui/`. Prefer native elements (`<button>`, `<a href>`, `<input type="radio">`) over custom ARIA.
 - **Placeholders:** content we do not have yet is written as a bracketed placeholder, for example `[NAMA PT]` or `[PAYMENT_PARTNER]`, and listed in the README. Never invent names, numbers, reviews or certifications.
 - **Feature flags** live in `data/site.ts`:
-  - `authEnabled` (Daftar/Masuk) and `newsletterEnabled` default to `false`.
+  - `authEnabled` (Daftar/Masuk), `newsletterEnabled` and `promosEnabled` (banner, copy-code button, Promo nav link; read `visiblePromos`) default to `false`.
   - Footer badges render only when `enabled: true`.
   - Testimonials render in production only when a real review exists.
 - **Stub pages:** pages not finished yet use `components/layout/stub-page.tsx`, export `robots: { index: false }` and stay out of `app/sitemap.ts`. When a page is finished, add it to `INDEXABLE_ROUTES` in `lib/routes.ts`.

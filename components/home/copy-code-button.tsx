@@ -1,15 +1,15 @@
 "use client"
 
 import { CopyIcon } from "lucide-react"
-import { toast } from "sonner"
+import { notify } from "@/lib/toast"
 
 export function CopyCodeButton({ code }: { code: string }) {
   async function copy() {
     try {
       await navigator.clipboard.writeText(code)
-      toast.success("Berhasil disalin", { description: `Kode ${code} tersalin.` })
+      notify("success", "Berhasil disalin", { description: `Kode ${code} tersalin.` })
     } catch {
-      toast.error("Kode belum tersalin", { description: `Salin manual: ${code}` })
+      notify("error", "Kode belum tersalin", { description: `Salin manual: ${code}` })
     }
   }
 

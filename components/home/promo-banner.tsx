@@ -1,9 +1,9 @@
 import Link from "next/link"
-import { activePromos } from "@/data/promos"
+import { visiblePromos } from "@/data/promos"
 import { CopyCodeButton } from "./copy-code-button"
 
 export function PromoBanner() {
-  const promo = activePromos[0]
+  const promo = visiblePromos[0]
   if (!promo) return null
 
   return (
