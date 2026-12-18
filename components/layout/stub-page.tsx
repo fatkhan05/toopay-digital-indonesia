@@ -26,4 +26,4 @@ export function StubPage({ title, description }: { title: string; description: s
   )
 }
 
-export const noIndex = { index: false, follow: true } as const
+export { noIndex } from "@/lib/routes"

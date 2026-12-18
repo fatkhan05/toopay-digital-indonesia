@@ -7,7 +7,7 @@ export function CopyCodeButton({ code }: { code: string }) {
   async function copy() {
     try {
       await navigator.clipboard.writeText(code)
-      toast.success("Berhasil disalin", { description: `Kode ${code} siap ditempel di halaman pembayaran.` })
+      toast.success("Berhasil disalin", { description: `Kode ${code} tersalin.` })
     } catch {
       toast.error("Kode belum tersalin", { description: `Salin manual: ${code}` })
     }

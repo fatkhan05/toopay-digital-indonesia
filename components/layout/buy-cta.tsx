@@ -1,7 +1,6 @@
 "use client"
 
 import Link from "next/link"
-import { usePathname } from "next/navigation"
 import { cn } from "cn"
 import { buttonVariants } from "@/components/ui/button"
 
@@ -19,15 +18,13 @@ export function focusWidget() {
 }
 
 export function BuyCta({ className, onNavigate }: { className?: string; onNavigate?: () => void }) {
-  const pathname = usePathname()
-  const onHome = pathname === "/"
-
   return (
     <Link
       href={`/#${WIDGET_ID}`}
       onClick={(event) => {
         onNavigate?.()
-        if (!onHome || !document.getElementById(WIDGET_ID)) return
+        // Read the path at click time rather than with usePathname, so the header stays in the static shell.
+        if (window.location.pathname !== "/" || !document.getElementById(WIDGET_ID)) return
         event.preventDefault()
         // Inside the mobile menu, wait for the sheet to close and hand focus back first.
         window.setTimeout(focusWidget, onNavigate ? 320 : 0)

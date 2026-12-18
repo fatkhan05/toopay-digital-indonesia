@@ -1,12 +1,6 @@
-import type { Metadata } from "next"
-import { StubPage, noIndex } from "@/components/layout/stub-page"
+import { redirect } from "next/navigation"
 
-export const metadata: Metadata = {
-  title: "Checkout",
-  robots: noIndex,
-}
-
-// TODO(phase-2): build this page, then add it to INDEXABLE_ROUTES in lib/routes.ts.
+// Checkout always belongs to an order (/checkout/<orderId>). Without one, send the visitor to the buy form.
 export default function Page() {
-  return <StubPage title="Checkout" description="Ringkasan pesanan dan pilihan metode pembayaran sedang kami bangun. Belum ada transaksi yang dibuat dan belum ada dana yang terpotong." />
+  redirect("/#beli")
 }

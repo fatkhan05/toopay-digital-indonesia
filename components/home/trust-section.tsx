@@ -21,9 +21,10 @@ export function TrustSection() {
             <p className="mt-2 text-[15px] leading-relaxed text-ink-muted">
               Setelah Anda mengisi nomor meter atau ID pelanggan, nama pemiliknya tampil lebih dulu. Kalau namanya tidak sesuai, berhenti di situ dan periksa nomornya.
             </p>
-            <figure className="mt-6 rounded-2xl bg-canvas p-4 sm:mt-auto">
+            {/* Fills the leftover height next to the taller list, so the card has no empty band. */}
+            <figure className="mt-6 flex flex-col justify-center rounded-2xl bg-canvas p-4 sm:p-5 lg:flex-1">
               <figcaption className="text-[13px] font-semibold text-ink-muted">Contoh tampilan</figcaption>
-              <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+              <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm lg:gap-y-2 lg:text-[15px]">
                 <dt className="text-ink-muted">Nomor meter</dt>
                 <dd className="font-semibold text-ink">1234 5678 9012</dd>
                 <dt className="text-ink-muted">Nama</dt>

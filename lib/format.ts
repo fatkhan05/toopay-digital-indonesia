@@ -25,3 +25,31 @@ export function formatPhone(normalized: string): string {
 export function formatCustomerNumber(value: string): string {
   return value.replace(/(\d{4})(?=\d)/g, "$1 ")
 }
+
+const dateTime = new Intl.DateTimeFormat("id-ID", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "Asia/Jakarta",
+})
+const time = new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" })
+
+/** "18 Des 2026, 16.05 WIB". Fixed to Jakarta time so server and browser render the same text. */
+export function formatDateTime(iso: string): string {
+  return `${dateTime.format(new Date(iso))} WIB`
+}
+
+/** "16.20 WIB" */
+export function formatTime(iso: string): string {
+  return `${time.format(new Date(iso))} WIB`
+}
+
+/** 754000 ms -> "12:34" */
+export function formatCountdown(ms: number): string {
+  const totalSeconds = Math.max(0, Math.ceil(ms / 1000))
+  const minutes = Math.floor(totalSeconds / 60)
+  const seconds = totalSeconds % 60
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
+}

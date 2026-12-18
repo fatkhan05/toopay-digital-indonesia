@@ -14,7 +14,10 @@ import {
 } from "./types"
 
 // Test-only supplier. Prices are invented for development and the UI labels them as examples.
-// Customer numbers ending in 0000 return "not found"; ending in 9999 simulate a supplier outage.
+// Test numbers (see README "Nomor uji"):
+// - ending in 0000: inquiry returns "not found"
+// - ending in 9999: inquiry simulates a biller outage
+// - ending in 1111: the supplier rejects the transaction after payment, which triggers a refund
 
 const PULSA_NOMINALS = [5_000, 10_000, 20_000, 25_000, 50_000, 100_000]
 const DATA_PACKAGES = [
@@ -28,6 +31,7 @@ const EWALLET_NOMINALS = [20_000, 50_000, 100_000, 200_000, 500_000]
 const PLN_ADMIN_FEE = 2_500
 const EWALLET_ADMIN_FEE = 1_000
 const BILL_ADMIN_FEE = 2_500
+const SETTLE_MS = 3_000
 
 const BILL_LABELS: Record<BillType, string> = {
   "pln-prabayar": "Token PLN",
@@ -121,8 +125,7 @@ function currentPeriod(): string {
   return new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric" }).format(new Date())
 }
 
-// Orders live in memory only. TEMPORARY: replace with a database before going live,
-// because this map is lost on every restart and is not shared between server instances.
+// Supplier-side transactions live in memory only. TEMPORARY, like the order store: lost on restart.
 const globalStore = globalThis as unknown as { __toopayMockTransactions?: Map<string, Transaction & { createdAt: number }> }
 const transactions = (globalStore.__toopayMockTransactions ??= new Map())
 
@@ -221,9 +224,9 @@ export class MockProvider implements PpobProvider {
     const transaction = transactions.get(refId)
     if (!transaction) return null
 
-    // Settle a few seconds after creation; roughly one in eight fails so the failure UI can be tested.
-    if (transaction.status === "processing" && Date.now() - transaction.createdAt > 4_000) {
-      const failed = hashOf(refId) % 8 === 0
+    // Settles a few seconds after creation, so the "Diproses" state is visible.
+    if (transaction.status === "processing" && Date.now() - transaction.createdAt > SETTLE_MS) {
+      const failed = transaction.customerNo.endsWith("1111")
       transaction.status = failed ? "failed" : "success"
       transaction.updatedAt = new Date().toISOString()
       if (failed) {

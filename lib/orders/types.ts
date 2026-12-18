@@ -1,0 +1,91 @@
+import type { PaymentMethodId, PaymentMethodKind } from "@/data/payment-methods"
+import type { BillType, ProductCategory } from "@/lib/ppob/types"
+import type { Quote } from "./pricing"
+import type { OrderStatus } from "./status"
+
+export type OrderKind = ProductCategory | "bill"
+
+export type Detail = { label: string; value: string }
+
+export type PaymentInstructions =
+  | { kind: "qris"; qrString: string }
+  | { kind: "va"; bankName: string; accountNumber: string }
+  | { kind: "ewallet"; walletName: string }
+
+/** Internal record. Never sent to the browser as is: see OrderView and OrderSummary. */
+export type Order = {
+  id: string
+  status: OrderStatus
+  sku: string
+  kind: OrderKind
+  billType?: BillType
+  productLabel: string
+  customerNo: string
+  customerName?: string
+  details: Detail[]
+  quote: Quote
+  /** Optional, for products whose customer number is not a phone (PLN, bills): lets cek-status find the order. */
+  contactPhone?: string
+  payment?: {
+    method: PaymentMethodId
+    reference: string
+    instructions: PaymentInstructions
+    expiresAt: number
+    /** Key of the confirm request that created this payment: a retry with the same key is a replay, not a new payment. */
+    idempotencyKey: string
+  }
+  supplier?: {
+    submitted: boolean
+    serialNumber?: string
+    message?: string
+  }
+  createdAt: number
+  updatedAt: number
+  /** Deadline for confirming a DRAFT order. */
+  expiresAt: number
+  paidAt?: number
+  finishedAt?: number
+  history: { status: OrderStatus; at: number }[]
+}
+
+/** What the holder of the full order ID sees: checkout, payment and receipt pages. */
+export type OrderView = {
+  id: string
+  status: OrderStatus
+  kind: OrderKind
+  productLabel: string
+  customerNo: string
+  customerName?: string
+  details: Detail[]
+  quote: Quote
+  contactPhone?: string
+  payment?: {
+    method: PaymentMethodId
+    methodName: string
+    methodKind: PaymentMethodKind
+    reference: string
+    instructions: PaymentInstructions
+    expiresAt: string
+  }
+  /** Token (PLN) or supplier serial number. Present only once the order succeeded. */
+  serialNumber?: string
+  supplierMessage?: string
+  createdAt: string
+  draftExpiresAt: string
+  paidAt?: string
+  finishedAt?: string
+  /** Lets the client correct its countdown for clock skew. */
+  serverNow: string
+}
+
+/** What cek-status returns: masked number, no token or serial number. */
+export type OrderSummary = {
+  idSuffix: string
+  status: OrderStatus
+  productLabel: string
+  customerNoMasked: string
+  total: number
+  createdAt: string
+  /** Only when the visitor typed the full order ID, so they already hold access to the receipt. */
+  receiptPath?: string
+}

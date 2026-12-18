@@ -19,7 +19,7 @@ export function WhatsAppButton() {
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Chat CS Toopay di WhatsApp (buka di tab baru)"
-      className="wa-fab fixed right-4 bottom-4 z-30 inline-flex size-14 items-center justify-center rounded-full bg-success text-white shadow-[0_6px_20px_-6px_rgb(19_35_63/0.45)] transition-[bottom,background-color,transform] duration-200 hover:brightness-90 active:scale-95 sm:right-6 sm:bottom-6"
+      className="wa-fab print:hidden fixed right-4 bottom-4 z-30 inline-flex size-14 items-center justify-center rounded-full bg-success text-white shadow-[0_6px_20px_-6px_rgb(19_35_63/0.45)] transition-[bottom,background-color,transform] duration-200 hover:brightness-90 active:scale-95 sm:right-6 sm:bottom-6"
     >
       <WhatsAppGlyph />
     </a>

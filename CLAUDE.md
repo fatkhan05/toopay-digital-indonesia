@@ -12,9 +12,10 @@ Read `AGENTS.md` too: this is Next.js 16 with breaking changes. Check `node_modu
 | Lint | `npm run lint` |
 | Type check | `npm run typecheck` |
 | Unit tests | `npm test` (Vitest, `lib/**/*.test.ts`) |
+| E2E tests | `npm run test:e2e` (Playwright, installed Chrome, 390px + 1280px; needs `next dev`, reuses a running one) |
 | Production build | `npm run build` |
 
-Quality gate after every phase: lint, typecheck, test and build must all pass. Check the homepage at 390px, 768px and 1280px.
+Quality gate after every phase: lint, typecheck, test, test:e2e and build must all pass. Check the homepage at 390px, 768px and 1280px.
 
 ## Conventions
 
@@ -32,7 +33,15 @@ Quality gate after every phase: lint, typecheck, test and build must all pass. C
   - Footer badges render only when `enabled: true`.
   - Testimonials render in production only when a real review exists.
 - **Stub pages:** pages not finished yet use `components/layout/stub-page.tsx`, export `robots: { index: false }` and stay out of `app/sitemap.ts`. When a page is finished, add it to `INDEXABLE_ROUTES` in `lib/routes.ts`.
-- **Mock provider:** `PPOB_PROVIDER=mock` is the default. While it is active the UI shows "Harga contoh" notices, because mock prices are not real prices.
+- **Mock provider:** `PPOB_PROVIDER=mock` and `PAYMENT_GATEWAY=mock` are the defaults. While they are active the UI shows "Harga contoh" / "Mode uji" notices, because mock prices are not real prices. Test numbers: ending 0000 not found, 9999 biller outage, 1111 supplier rejects after payment (refund).
+- **Orders** (`lib/orders/`):
+  - The client sends only `sku` + customer number; price and admin fee are always recomputed on the server, at creation and at confirm. Never trust an amount from the client.
+  - No phone or customer number in URLs: pages are keyed by the order UUID (`/checkout/[orderId]`, `/checkout/[orderId]/bayar`, `/transaksi/[orderId]`).
+  - Every status change goes through `transition()` in `lib/orders/status.ts`. Payment status changes only server-side (webhook or the dev simulator); clients only poll `GET /api/orders/[id]`.
+  - Token/SN appears only on `/transaksi/[orderId]`. Cek-status results are masked.
+  - The payment simulator renders only when `NODE_ENV === "development"`; never ship it to production.
+  - Store and rate limits are in memory on `globalThis` and marked TEMPORARY.
+- **Legal pages** are templates with `[ISI: ...]` markers, noindex until a lawyer has reviewed them. Never write licence or certification claims that are not real.
 
 ## Design tokens
 

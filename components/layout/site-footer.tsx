@@ -36,7 +36,7 @@ export function SiteFooter() {
   const showNewsletter = site.newsletterEnabled || isDevelopment
 
   return (
-    <footer className="bg-navy text-white">
+    <footer className="bg-navy text-white print:hidden">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 pt-12 pb-8 sm:px-6 lg:grid-cols-12 lg:gap-8 lg:px-8 lg:pt-16">
         <section aria-labelledby="footer-company" className="lg:col-span-5">
           <Logo tone="light" />

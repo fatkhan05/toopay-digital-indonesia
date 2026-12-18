@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { PAYMENT_METHOD_IDS } from "@/data/payment-methods"
 import { OPERATORS, checkPhone, type OperatorId } from "@/lib/operators"
 import { WALLETS, type BillType, type WalletId } from "@/lib/ppob/types"
 
@@ -98,8 +99,51 @@ export const newsletterSchema = z.object({
   email: z.email("Format email belum benar. Contoh: nama@email.com"),
 })
 
-/** Selection passed from the widget to /checkout through the query string. */
-export const checkoutSelectionSchema = z.object({
-  sku: z.string().min(1).max(64).regex(/^[a-z0-9-]+$/),
-  no: z.string().min(6).max(20).regex(/^\d+$/),
+// Orders. The client sends only what the buyer chose: prices are always computed on the server.
+
+export const orderIdSchema = z.string().trim().toLowerCase().pipe(z.uuid("Nomor pesanan belum lengkap. Salin dari halaman pembayaran atau struk."))
+
+export const createOrderSchema = z.object({
+  sku: z.string().trim().min(1).max(64).regex(/^[a-z0-9-]+$/, "Produk tidak dikenali."),
+  customerNo: z.string().trim().min(1, "Masukkan nomor tujuan.").max(32, "Nomor tujuan terlalu panjang."),
 })
+
+/** Empty means "not given"; anything typed must be a valid phone number. */
+const optionalPhoneSchema = z
+  .string()
+  .trim()
+  .optional()
+  .transform((value) => (value ? value : undefined))
+  .pipe(phoneSchema.optional())
+
+export const confirmOrderSchema = z.object({
+  paymentMethod: z.enum(PAYMENT_METHOD_IDS, "Pilih metode pembayaran."),
+  /** The total the buyer saw. Only compared with the server price, never charged. */
+  shownTotal: z.number().int().nonnegative(),
+  idempotencyKey: z.uuid(),
+  contactPhone: optionalPhoneSchema,
+})
+
+export const lookupByIdSchema = z.object({
+  mode: z.literal("id"),
+  orderId: orderIdSchema,
+})
+
+export const lookupByPhoneSchema = z.object({
+  mode: z.literal("phone"),
+  phone: phoneSchema,
+  suffix: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[0-9a-f]{4}$/, "Isi 4 karakter terakhir nomor pesanan, contoh: 3f9a."),
+})
+
+export const lookupSchema = z.discriminatedUnion("mode", [lookupByIdSchema, lookupByPhoneSchema])
+
+export const simulatePaymentSchema = z.object({
+  outcome: z.enum(["berhasil", "gagal", "kedaluwarsa"]),
+})
+
+/** The checkout form's own fields. The page adds shownTotal and the idempotency key before sending. */
+export const checkoutFormSchema = confirmOrderSchema.pick({ paymentMethod: true, contactPhone: true })

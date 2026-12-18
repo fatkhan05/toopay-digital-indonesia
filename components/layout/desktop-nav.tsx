@@ -1,5 +1,6 @@
 "use client"
 
+import { Suspense } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { cn } from "cn"
@@ -35,23 +36,40 @@ function MenuList({ links, columns = 1 }: { links: NavLink[]; columns?: 1 | 2 })
   )
 }
 
-export function DesktopNav() {
-  const pathname = usePathname()
-  const isHome = pathname === "/"
+const activeMark = "text-brand after:absolute after:inset-x-3 after:bottom-1.5 after:h-0.5 after:rounded-full after:bg-brand"
 
+function TopLinkView({ href, label, active }: { href: string; label: string; active: boolean }) {
+  return (
+    <NavigationMenuLink asChild active={active}>
+      <Link href={href} aria-current={active ? "page" : undefined} className={cn(topLink, "flex-row hover:bg-transparent", active && activeMark)}>
+        {label}
+      </Link>
+    </NavigationMenuLink>
+  )
+}
+
+function ActiveTopLink({ href, label }: { href: string; label: string }) {
+  return <TopLinkView href={href} label={label} active={usePathname() === href} />
+}
+
+/**
+ * The active state needs the URL, which is unknown while a dynamic route (an order page) prerenders.
+ * Suspense keeps the plain link in the static shell and adds the active state once the path is known.
+ */
+function TopLink({ href, label }: { href: string; label: string }) {
+  return (
+    <Suspense fallback={<TopLinkView href={href} label={label} active={false} />}>
+      <ActiveTopLink href={href} label={label} />
+    </Suspense>
+  )
+}
+
+export function DesktopNav() {
   return (
     <NavigationMenu viewport={false} aria-label="Navigasi utama">
       <NavigationMenuList className="gap-0">
         <NavigationMenuItem>
-          <NavigationMenuLink asChild active={isHome}>
-            <Link
-              href="/"
-              aria-current={isHome ? "page" : undefined}
-              className={cn(topLink, "flex-row hover:bg-transparent", isHome && "text-brand after:absolute after:inset-x-3 after:bottom-1.5 after:h-0.5 after:rounded-full after:bg-brand")}
-            >
-              Beranda
-            </Link>
-          </NavigationMenuLink>
+          <TopLink href="/" label="Beranda" />
         </NavigationMenuItem>
         <NavigationMenuItem>
           <NavigationMenuTrigger className={triggerClass}>Produk</NavigationMenuTrigger>
@@ -75,11 +93,7 @@ export function DesktopNav() {
           </NavigationMenuContent>
         </NavigationMenuItem>
         <NavigationMenuItem>
-          <NavigationMenuLink asChild active={pathname === "/tentang-kami"}>
-            <Link href="/tentang-kami" className={cn(topLink, "flex-row hover:bg-transparent")}>
-              Tentang Kami
-            </Link>
-          </NavigationMenuLink>
+          <TopLink href="/tentang-kami" label="Tentang Kami" />
         </NavigationMenuItem>
       </NavigationMenuList>
     </NavigationMenu>
