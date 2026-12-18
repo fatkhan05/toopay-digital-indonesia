@@ -42,6 +42,14 @@ Lihat `.env.example`. Semua kunci API hanya dibaca di server, jangan diberi awal
 
 Selama build bukan production (`VERCEL_ENV` atau `DEPLOY_ENV` bukan `production`), `robots.txt` berisi `Disallow: /`, setiap respons membawa header `X-Robots-Tag: noindex, nofollow`, dan halaman tanpa aturan robots sendiri mendapat meta `noindex`. Nilainya dibaca saat build (`lib/deployment.ts`), jadi build ulang setelah mengubahnya.
 
+Build di CI atau hosting (`CI` atau `VERCEL` terisi) yang menghasilkan preview mencetak satu baris di log build:
+
+```
+PREVIEW MODE: noindex aktif (DEPLOY_ENV=(kosong)). Kalau ini production, ...
+```
+
+Kalau baris ini muncul di log deploy production, variabel lingkungannya belum diisi dan situs tidak akan muncul di Google. Build lokal tidak mencetaknya.
+
 Akibatnya build lokal (`npm run build && npm run start`) juga noindex. Skor SEO Lighthouse lokal dan di preview turun karena itu; itu disengaja.
 
 ## Mengganti supplier dan payment gateway
@@ -144,6 +152,7 @@ Pengukuran Lighthouse di laptop pengembangan tidak stabil (skor 66–75 dan TBT 
 - [ ] Semua placeholder terisi, aset dari `public/icons/README.md` tersedia, `npm run check:placeholders -- --strict` lulus
 - [ ] Item `docs/backlog.md` selesai, terutama batas pengecekan status ke supplier
 - [ ] Halaman legal ditinjau ahli hukum
+- [ ] Lengkapi konten SEO `/produk/*` lalu hapus noindex-nya. Sekarang tiap halaman masih stub ("Halaman sedang dibangun"). Yang dibutuhkan: formulir pembelian untuk produk itu, daftar harga dan biaya admin, cara bayar, FAQ khusus produk, title dan meta description sendiri, lalu hapus `robots: noIndex` di `app/produk/[slug]/page.tsx` dan tambahkan path-nya ke `INDEXABLE_ROUTES` di `lib/routes.ts` (otomatis masuk sitemap)
 - [ ] Production terindeks: di Vercel otomatis (`VERCEL_ENV=production`); di host lain isi `DEPLOY_ENV=production`. Setelah go-live, cek `robots.txt` berisi `Allow: /` dan header `X-Robots-Tag` tidak ada
 - [ ] Median PSI mobile ≥ 90 dan TBT ≤ 300 ms (lihat "Deploy preview & ukur dengan PageSpeed Insights")
 - [ ] `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:e2e`, dan `npm run build` lulus

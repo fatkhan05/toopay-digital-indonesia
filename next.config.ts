@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
-import { PREVIEW_ROBOTS_HEADER, isProductionDeployment } from "./lib/deployment";
+import { PHASE_PRODUCTION_BUILD } from "next/constants";
+import { PREVIEW_ROBOTS_HEADER, isProductionDeployment, previewBuildWarning } from "./lib/deployment";
 
 const nextConfig: NextConfig = {
   /* config options here */
@@ -23,4 +24,12 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default function config(phase: string): NextConfig {
+  // Build workers load this file again and inherit process.env, so the marker keeps the warning to one line.
+  const warning = phase === PHASE_PRODUCTION_BUILD && !process.env.TOOPAY_PREVIEW_WARNED ? previewBuildWarning() : null;
+  if (warning) {
+    console.warn(warning);
+    process.env.TOOPAY_PREVIEW_WARNED = "1";
+  }
+  return nextConfig;
+}

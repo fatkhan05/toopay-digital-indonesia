@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { isProductionDeployment } from "./deployment"
+import { isProductionDeployment, previewBuildWarning } from "./deployment"
 
 describe("isProductionDeployment", () => {
   it("trusts VERCEL_ENV on Vercel", () => {
@@ -19,5 +19,18 @@ describe("isProductionDeployment", () => {
 
   it("treats an unset environment as non-production", () => {
     expect(isProductionDeployment({})).toBe(false)
+  })
+})
+
+describe("previewBuildWarning", () => {
+  it("warns on a hosted preview build", () => {
+    expect(previewBuildWarning({ CI: "true" })).toMatch(/^PREVIEW MODE: noindex aktif \(DEPLOY_ENV=\(kosong\)\)/)
+    expect(previewBuildWarning({ VERCEL: "1", VERCEL_ENV: "preview" })).toMatch(/^PREVIEW MODE: noindex aktif \(VERCEL_ENV=preview\)/)
+  })
+
+  it("stays quiet for production and for local builds", () => {
+    expect(previewBuildWarning({ CI: "true", DEPLOY_ENV: "production" })).toBeNull()
+    expect(previewBuildWarning({ VERCEL: "1", VERCEL_ENV: "production" })).toBeNull()
+    expect(previewBuildWarning({})).toBeNull()
   })
 })
