@@ -29,7 +29,7 @@ Performance budget for the homepage (Lighthouse mobile, production build): Perfo
   - `Date`, `Math.random()` and `crypto.randomUUID()` in server components need `'use cache'` or `await connection()`. See `components/layout/copyright-year.tsx`.
 - **Server-only code:** everything under `lib/ppob/` imports `server-only`. Provider calls happen only in Route Handlers and server components. Never import a provider into a client component.
 - **Validation:** full zod schemas live in `lib/validations.ts` (API routes, server only in practice). Client forms use the `zod/mini` mirrors in `lib/forms.ts` with react-hook-form + `@hookform/resolvers/zod`; never import `zod` or `lib/validations` in a client component. Keep both in step: `lib/forms.test.ts` checks they agree. Shared messages and bill rules are in `lib/bill-rules.ts`. The server always re-validates.
-- **UI primitives:** shadcn/ui (Radix) in `components/ui/`. Prefer native elements (`<button>`, `<a href>`, `<input type="radio">`) over custom ARIA.
+- **UI primitives:** shadcn/ui (Radix) in `components/ui/`. Prefer native elements (`<button>`, `<a href>`, `<input type="radio">`) over custom ARIA. The FAQ uses `<details>` and the desktop nav dropdowns use the Popover API (`popovertarget`), so neither hydrates.
 - **Placeholders:** content we do not have yet is written as a bracketed placeholder, for example `[NAMA PT]` or `[PAYMENT_PARTNER]`, and listed in the README. Never invent names, numbers, reviews or certifications.
 - **Feature flags** live in `data/site.ts`:
   - `authEnabled` (Daftar/Masuk), `newsletterEnabled` and `promosEnabled` (banner, copy-code button, Promo nav link; read `visiblePromos`) default to `false`.

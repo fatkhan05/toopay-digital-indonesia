@@ -1,5 +1,14 @@
-import { expect, test } from "@playwright/test"
+import { expect, test, type Page } from "@playwright/test"
 import { plnMeter, telkomselNumber, widget } from "./helpers"
+
+async function expandedState(page: Page, name: string) {
+  const cdp = await page.context().newCDPSession(page)
+  const { root } = await cdp.send("DOM.getDocument", { depth: 0 })
+  const { nodes } = await cdp.send("Accessibility.queryAXTree", { nodeId: root.nodeId, accessibleName: name, role: "button" })
+  await cdp.detach()
+  const expanded = nodes[0]?.properties?.find((property) => property.name === "expanded")
+  return expanded?.value.value as boolean | undefined
+}
 
 // Behaviour that Phase 2.5 moved to native elements or lazy chunks.
 
@@ -52,4 +61,29 @@ test("copying the promo code shows a toast loaded on demand", async ({ page, con
   await page.goto("/")
   await page.getByRole("button", { name: "Salin kode" }).click()
   await expect(page.getByText(/Berhasil disalin|Kode belum tersalin/)).toBeVisible()
+})
+
+test("desktop dropdown works from the keyboard and closes after navigating", async ({ page, isMobile }) => {
+  test.skip(isMobile, "The desktop nav only shows from 1280px")
+  await page.goto("/")
+  const nav = page.getByRole("navigation", { name: "Navigasi utama" })
+  const trigger = nav.getByRole("button", { name: "Produk" })
+  const panel = page.locator("#nav-produk")
+
+  await trigger.focus()
+  await page.keyboard.press("Enter")
+  await expect(panel).toBeVisible()
+  // The browser derives aria-expanded from popovertarget, so read it from the accessibility tree.
+  await expect.poll(() => expandedState(page, "Produk")).toBe(true)
+  await page.keyboard.press("Tab")
+  await expect(panel.getByRole("link").first()).toBeFocused()
+
+  await page.keyboard.press("Escape")
+  await expect(panel).toBeHidden()
+  await expect(trigger).toBeFocused()
+
+  await trigger.click()
+  await panel.getByRole("link", { name: /PLN/ }).first().click()
+  await expect(page).toHaveURL(/\/produk\/pln$/, { timeout: 30_000 })
+  await expect(panel).toBeHidden()
 })

@@ -28,7 +28,7 @@ export function TrustSection() {
                 <dt className="text-ink-muted">Nomor meter</dt>
                 <dd className="font-semibold text-ink">1234 5678 9012</dd>
                 <dt className="text-ink-muted">Nama</dt>
-                <dd className="font-semibold text-ink">[NAMA PELANGGAN]</dd>
+                <dd className="font-semibold text-ink">NAMA SESUAI DATA PLN</dd>
                 <dt className="text-ink-muted">Tarif / Daya</dt>
                 <dd className="font-semibold text-ink">R1 / 1.300 VA</dd>
               </dl>

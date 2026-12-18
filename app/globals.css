@@ -141,6 +141,24 @@
 }
 
 @layer components {
+  /* Desktop nav dropdown (components/layout/desktop-nav.tsx), placed under its button with anchor positioning. */
+  .nav-popover {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    top: calc(anchor(bottom) + 0.375rem);
+    left: anchor(left);
+  }
+
+  /* Browsers without anchor positioning: centred under the header instead. */
+  @supports not (anchor-name: --a) {
+    .nav-popover {
+      top: 4.75rem;
+      left: 50%;
+      translate: -50% 0;
+    }
+  }
+
   /* Receipt perforation: the identity motif wherever money is totalled. */
   .struk-divider {
     position: relative;

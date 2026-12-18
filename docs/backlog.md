@@ -28,3 +28,20 @@ Selama belum ada, `promosEnabled` di `data/site.ts` tetap `false`, sehingga bann
 ## 3. Cakupan cek placeholder untuk halaman struk
 
 `npm run check:placeholders` membuat pesanan contoh lewat API untuk memindai halaman checkout dan pembayaran. Halaman `/transaksi/[orderId]` baru tampil setelah pembayaran, dan production sengaja tidak punya simulator, jadi halaman itu belum ikut dipindai. Setelah payment gateway sandbox terpasang, tambahkan pesanan berbayar dari sandbox ke skrip.
+
+## 4. Ukur ulang performa beranda dengan PageSpeed Insights setelah deploy
+
+Target: Lighthouse mobile Performance ≥ 90 dan TBT < 300 ms.
+
+Pengukuran lokal belum bisa dipakai sebagai patokan. Di laptop pengembangan (build produksi, `next start`, 3 run, Desember 2026):
+
+| Kondisi | Performance | FCP | LCP | TBT | CLS |
+|---|---|---|---|---|---|
+| Perintah standar (`--headless=new`) | 74 | 1,1 s | 3,0 s | 860 ms | 0 |
+| Chrome `--disable-gpu` (Phase 2.5, sebelum menu desktop diganti) | 90 | 1,0 s | 2,1 s | 340 ms | 0 |
+
+Di mode standar, Chrome baru menampilkan frame pertama sekitar 1 detik setelah halaman selesai dimuat. Sebagian besar TBT berasal dari tugas Chrome yang tidak terkait script situs ("Unattributable"): nilainya 74 sampai 1.300 ms pada build yang sama, sedangkan bagian dari script situs sekitar 400–600 ms. GPU tidak sedang dipakai program lain saat pengukuran, dan profil Chrome yang sudah "hangat" tidak mengubah hasil, jadi penyebab pastinya belum diketahui.
+
+**Yang harus dilakukan.**
+- Setelah deploy ke staging/production, jalankan PageSpeed Insights (mobile) 3 kali dan catat median FCP, LCP, TBT, CLS.
+- Kalau TBT tetap di atas 300 ms, sisa terbesar adalah hidrasi React. Kandidat berikutnya: tab widget (Radix Tabs) diganti tombol native, dan `cn` (10 KB) dikeluarkan dari komponen yang ada di beranda.
