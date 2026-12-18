@@ -43,5 +43,7 @@ Pengukuran lokal belum bisa dipakai sebagai patokan. Di laptop pengembangan (bui
 Di mode standar, Chrome baru menampilkan frame pertama sekitar 1 detik setelah halaman selesai dimuat. Sebagian besar TBT berasal dari tugas Chrome yang tidak terkait script situs ("Unattributable"): nilainya 74 sampai 1.300 ms pada build yang sama, sedangkan bagian dari script situs sekitar 400–600 ms. GPU tidak sedang dipakai program lain saat pengukuran, dan profil Chrome yang sudah "hangat" tidak mengubah hasil, jadi penyebab pastinya belum diketahui.
 
 **Yang harus dilakukan.**
-- Setelah deploy ke staging/production, jalankan PageSpeed Insights (mobile) 3 kali dan catat median FCP, LCP, TBT, CLS.
+- Ikuti "Deploy preview & ukur dengan PageSpeed Insights" di README: PSI mobile 3 kali pada deploy preview, catat median FCP, LCP, TBT, CLS.
+- Ambang keputusan: median Performance < 90 atau TBT > 300 ms berarti kandidat di bawah dikerjakan.
+- Setelah repo punya remote GitHub, tambahkan Lighthouse CI (lhci) di GitHub Actions: build produksi, 3 run mobile, mode laporan (tidak menggagalkan CI). Belum dibuat karena repo ini belum punya remote.
 - Kalau TBT tetap di atas 300 ms, sisa terbesar adalah hidrasi React. Kandidat berikutnya: tab widget (Radix Tabs) diganti tombol native, dan `cn` (10 KB) dikeluarkan dari komponen yang ada di beranda.

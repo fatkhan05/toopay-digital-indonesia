@@ -35,6 +35,7 @@ Performance budget for the homepage (Lighthouse mobile, production build): Perfo
   - `authEnabled` (Daftar/Masuk), `newsletterEnabled` and `promosEnabled` (banner, copy-code button, Promo nav link; read `visiblePromos`) default to `false`.
   - Footer badges render only when `enabled: true`.
   - Testimonials render in production only when a real review exists.
+- **Indexing:** only a production deployment may be indexed (`lib/deployment.ts`: `VERCEL_ENV` or `DEPLOY_ENV` equal to `production`). Anything else gets `Disallow: /` in robots.txt, an `X-Robots-Tag: noindex` header (next.config.ts) and a noindex meta from the root layout. Local production builds are noindex too.
 - **Stub pages:** pages not finished yet use `components/layout/stub-page.tsx`, export `robots: { index: false }` and stay out of `app/sitemap.ts`. When a page is finished, add it to `INDEXABLE_ROUTES` in `lib/routes.ts`.
 - **Mock provider:** `PPOB_PROVIDER=mock` and `PAYMENT_GATEWAY=mock` are the defaults. While they are active the UI shows "Harga contoh" / "Mode uji" notices, because mock prices are not real prices. Test numbers: ending 0000 not found, 9999 biller outage, 1111 supplier rejects after payment (refund).
 - **Orders** (`lib/orders/`):

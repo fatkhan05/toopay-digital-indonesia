@@ -5,6 +5,7 @@ import { SiteHeader } from "@/components/layout/site-header"
 import { ToasterHost } from "@/components/layout/toaster-host"
 import { WhatsAppButton } from "@/components/layout/whatsapp-button"
 import { site } from "@/data/site"
+import { isProductionDeployment } from "@/lib/deployment"
 import "./globals.css"
 
 const jakarta = Plus_Jakarta_Sans({
@@ -34,6 +35,8 @@ export const metadata: Metadata = {
     description,
   },
   twitter: { card: "summary_large_image" },
+  // Previews: pages without their own robots setting inherit this. next.config.ts also sends X-Robots-Tag.
+  ...(isProductionDeployment() ? {} : { robots: { index: false, follow: false } }),
 }
 
 export const viewport: Viewport = {

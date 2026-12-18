@@ -36,6 +36,13 @@ Lihat `.env.example`. Semua kunci API hanya dibaca di server, jangan diberi awal
 | `PAYMENT_GATEWAY_KEY` | Kunci payment gateway asli, juga untuk verifikasi webhook |
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | Nomor WhatsApp CS, format `6281234567890`. Tombol WhatsApp tersembunyi sampai diisi |
 | `NEXT_PUBLIC_SITE_URL` | URL publik situs, untuk canonical, Open Graph, dan sitemap |
+| `DEPLOY_ENV` | Isi `production` **hanya** di server production yang tidak memakai Vercel. Di Vercel, `VERCEL_ENV` dari platform yang dipakai. Tanpa keduanya, situs dianggap preview dan tidak boleh diindeks (lihat bawah) |
+
+### Preview tidak diindeks
+
+Selama build bukan production (`VERCEL_ENV` atau `DEPLOY_ENV` bukan `production`), `robots.txt` berisi `Disallow: /`, setiap respons membawa header `X-Robots-Tag: noindex, nofollow`, dan halaman tanpa aturan robots sendiri mendapat meta `noindex`. Nilainya dibaca saat build (`lib/deployment.ts`), jadi build ulang setelah mengubahnya.
+
+Akibatnya build lokal (`npm run build && npm run start`) juga noindex. Skor SEO Lighthouse lokal dan di preview turun karena itu; itu disengaja.
 
 ## Mengganti supplier dan payment gateway
 
@@ -114,6 +121,22 @@ Konten dalam kurung siku adalah placeholder. `npm run check:placeholders` menamp
 
 Selama masih template, halaman-halaman ini `noindex` dan tidak masuk sitemap. Setelah ditinjau: hapus `robots: noIndex` di halaman tersebut, lalu tambahkan path-nya ke `INDEXABLE_ROUTES` di `lib/routes.ts`.
 
+## Deploy preview & ukur dengan PageSpeed Insights
+
+Pengukuran Lighthouse di laptop pengembangan tidak stabil (skor 66–75 dan TBT 840–1.660 ms pada build yang sama, lihat `docs/backlog.md`). Angka yang dipakai untuk keputusan diambil dari PageSpeed Insights (PSI) pada deploy preview.
+
+1. **Deploy preview.** Di Vercel: push branch, lalu buka URL preview dari dashboard atau komentar PR. Di host lain: deploy tanpa `DEPLOY_ENV`.
+2. **Pastikan preview tidak diindeks.**
+   ```bash
+   curl -sI https://URL-PREVIEW/ | grep -i x-robots-tag   # harus: noindex, nofollow
+   curl -s https://URL-PREVIEW/robots.txt                 # harus: Disallow: /
+   ```
+3. **Buka akses untuk PSI.** Kalau preview dilindungi login (Vercel Deployment Protection), PSI hanya melihat halaman login. Matikan perlindungan sementara untuk preview itu, atau pakai tautan bypass yang disediakan Vercel.
+4. **Ukur.** Buka https://pagespeed.web.dev/, masukkan URL preview, pilih **Mobile**, jalankan **3 kali**. Catat median Performance, FCP, LCP, TBT, dan CLS dari bagian lab data (bukan data lapangan, yang belum ada untuk URL preview). Abaikan skor SEO: preview memang noindex.
+5. **Putuskan.**
+   - Median Performance **< 90** atau TBT **> 300 ms**: kerjakan kandidat optimasi di `docs/backlog.md` (item 4), lalu ukur ulang dengan cara yang sama.
+   - Keduanya terpenuhi: catat angkanya di `docs/backlog.md` dan tutup item 4.
+
 ## Daftar periksa sebelum launch
 
 - [ ] Supplier dan payment gateway asli terpasang, webhook memverifikasi tanda tangan
@@ -121,4 +144,6 @@ Selama masih template, halaman-halaman ini `noindex` dan tidak masuk sitemap. Se
 - [ ] Semua placeholder terisi, aset dari `public/icons/README.md` tersedia, `npm run check:placeholders -- --strict` lulus
 - [ ] Item `docs/backlog.md` selesai, terutama batas pengecekan status ke supplier
 - [ ] Halaman legal ditinjau ahli hukum
+- [ ] Production terindeks: di Vercel otomatis (`VERCEL_ENV=production`); di host lain isi `DEPLOY_ENV=production`. Setelah go-live, cek `robots.txt` berisi `Allow: /` dan header `X-Robots-Tag` tidak ada
+- [ ] Median PSI mobile ≥ 90 dan TBT ≤ 300 ms (lihat "Deploy preview & ukur dengan PageSpeed Insights")
 - [ ] `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:e2e`, dan `npm run build` lulus
