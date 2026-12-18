@@ -1,3 +1,70 @@
+# Toopay
+
+PPOB website (pulsa, paket data, token & tagihan PLN, BPJS, PDAM, internet, e-wallet, voucher game) for Indonesian users, mostly on mobile, many of them first-time buyers who worry about scams. Guest checkout is the core flow: no account needed to buy.
+
+Read `AGENTS.md` too: this is Next.js 16 with breaking changes. Check `node_modules/next/dist/docs/` before using a Next API you have not verified in this repo.
+
+## Commands
+
+| Task | Command |
+|---|---|
+| Dev server | `npm run dev` |
+| Lint | `npm run lint` |
+| Type check | `npm run typecheck` |
+| Unit tests | `npm test` (Vitest, `lib/**/*.test.ts`) |
+| Production build | `npm run build` |
+
+Quality gate after every phase: lint, typecheck, test and build must all pass. Check the homepage at 390px, 768px and 1280px.
+
+## Conventions
+
+- **Language:** all user-facing copy in Bahasa Indonesia. Code, comments and commit messages in English.
+- **Layout:** App Router at the repo root (`app/`, `components/`, `lib/`, `data/`). There is no `src/` folder. Import alias `@/*`.
+- **Cache Components is on** (`cacheComponents` + `partialPrefetching` in `next.config.ts`):
+  - Anything reading `searchParams`, `params` at request time, `cookies()` or `headers()` goes inside `<Suspense>`.
+  - `Date`, `Math.random()` and `crypto.randomUUID()` in server components need `'use cache'` or `await connection()`. See `components/layout/copyright-year.tsx`.
+- **Server-only code:** everything under `lib/ppob/` imports `server-only`. Provider calls happen only in Route Handlers and server components. Never import a provider into a client component.
+- **Validation:** zod schemas live in `lib/validations.ts` and are shared by the client forms (react-hook-form + `@hookform/resolvers/zod`) and the API routes. The server always re-validates.
+- **UI primitives:** shadcn/ui (Radix) in `components/ui/`. Prefer native elements (`<button>`, `<a href>`, `<input type="radio">`) over custom ARIA.
+- **Placeholders:** content we do not have yet is written as a bracketed placeholder, for example `[NAMA PT]` or `[PAYMENT_PARTNER]`, and listed in the README. Never invent names, numbers, reviews or certifications.
+- **Feature flags** live in `data/site.ts`:
+  - `authEnabled` (Daftar/Masuk) and `newsletterEnabled` default to `false`.
+  - Footer badges render only when `enabled: true`.
+  - Testimonials render in production only when a real review exists.
+- **Stub pages:** pages not finished yet use `components/layout/stub-page.tsx`, export `robots: { index: false }` and stay out of `app/sitemap.ts`. When a page is finished, add it to `INDEXABLE_ROUTES` in `lib/routes.ts`.
+- **Mock provider:** `PPOB_PROVIDER=mock` is the default. While it is active the UI shows "Harga contoh" notices, because mock prices are not real prices.
+
+## Design tokens
+
+Defined in `app/globals.css` (`:root` + `@theme inline`). Use the Tailwind names, never raw hex in components.
+
+| Token | Value | Use |
+|---|---|---|
+| `brand` (`--primary`) | `#0560F5` | Actions, selected state, links. White text on it: 5.25:1 |
+| `brand-hover` | `#0449C4` | Hover/pressed for brand buttons |
+| `brand-soft` | `#EEF4FF` | Selected card tint, service hover tint |
+| `ink` (`--foreground`) | `#13233F` | Headings and body text |
+| `ink-muted` (`--muted-foreground`) | `#475677` | Secondary text. 6.6:1 or better on every light surface |
+| `canvas` | `#F5F7FB` | Page sections that need separation from white |
+| `line` (`--border`) | `#E1E6EF` | Card borders, dividers |
+| `line-strong` | `#8692A8` | Input borders (3.14:1 non-text contrast) |
+| `accent` (yellow) | `#FDDC4A` | Promo and savings only. Text on it is `ink` |
+| `success` / `success-soft` | `#0E7A4A` / `#E6F5EC` | Successful transaction |
+| `pending` / `pending-soft` | `#A15C07` / `#FFF4DB` | Waiting for payment / processing |
+| `danger` / `danger-soft` | `#C3261F` / `#FDECEB` | Failures and form errors only |
+| `navy` | `#152647` | Footer background |
+
+- **Type:** Plus Jakarta Sans (`next/font`), a typeface made in Jakarta whose bold weights match the original heavy headings. Headings `font-extrabold` with tight tracking. Body 15–16px.
+- **Radius:**
+  - cards `rounded-[20px]` (`rounded-card`);
+  - inputs and secondary buttons `rounded-xl` (12px);
+  - only the primary "Beli Sekarang" button is `rounded-full`.
+- **Elevation:** the transaction widget is the only element with a real shadow (`shadow-widget`), because it is the focal point. Other cards use a 1px `line` border.
+- **Identity motif:** the receipt ("struk") perforated divider (`.struk-divider`). It appears wherever money is totalled: the widget total, the price table, and receipts.
+- **Accent rule:** yellow appears only on promo content. Selected states use brand blue.
+- **Motion:** dial MOTION 1, with only state transitions (tab switch, operator chip, skeleton, toast, success check). No scroll-reveal and no looping animation. Everything collapses under `prefers-reduced-motion`.
+- **Tap targets:** 44px minimum (`h-11`). Every control has a visible focus ring (`focus-visible:ring-3 ring-brand/40`).
+
 <!-- antislop:start -->
 ## antislop
 For UI, copy, people, mobile layout, code comments, or a pixel clone from a reference, read these installed skill files directly (use these paths even if a same-named global skill exists):
