@@ -1,5 +1,14 @@
 import { getProvider } from "@/lib/ppob/provider"
+import type { InquiryErrorCode } from "@/lib/ppob/types"
 import { inquiryRequestSchema } from "@/lib/validations"
+
+const STATUS: Record<InquiryErrorCode, number> = {
+  not_found: 404,
+  unavailable: 503,
+  // Not failures of the request: the bill simply has nothing to pay right now.
+  already_paid: 409,
+  not_issued: 409,
+}
 
 export async function POST(request: Request) {
   let body: unknown
@@ -17,10 +26,7 @@ export async function POST(request: Request) {
 
   try {
     const outcome = await getProvider().inquiry(parsed.data)
-    if (!outcome.ok) {
-      const status = outcome.code === "not_found" ? 404 : 503
-      return Response.json({ error: outcome.message, code: outcome.code }, { status })
-    }
+    if (!outcome.ok) return Response.json({ error: outcome.message, code: outcome.code }, { status: STATUS[outcome.code] })
     return Response.json({ result: outcome.result })
   } catch (error) {
     console.error("[api/inquiry]", error)

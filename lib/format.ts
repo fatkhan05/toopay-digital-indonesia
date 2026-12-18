@@ -53,3 +53,10 @@ export function formatCountdown(ms: number): string {
   const seconds = totalSeconds % 60
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
 }
+
+const date = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" })
+
+/** "31 Desember 2026", in Jakarta time. */
+export function formatDate(iso: string): string {
+  return date.format(new Date(iso))
+}

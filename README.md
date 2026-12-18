@@ -36,6 +36,7 @@ Lihat `.env.example`. Semua kunci API hanya dibaca di server, jangan diberi awal
 | `PAYMENT_GATEWAY_KEY` | Kunci payment gateway asli, juga untuk verifikasi webhook |
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | Nomor WhatsApp CS, format `6281234567890`. Tombol WhatsApp tersembunyi sampai diisi |
 | `NEXT_PUBLIC_SITE_URL` | URL publik situs, untuk canonical, Open Graph, dan sitemap |
+| `NOTIFIER` | `mock` (default). Pengirim struk lewat email/WhatsApp. Mock hanya mencatat pesan, lihat `/dev/outbox` |
 | `DEPLOY_ENV` | Isi `production` **hanya** di server production yang tidak memakai Vercel. Di Vercel, `VERCEL_ENV` dari platform yang dipakai. Tanpa keduanya, situs dianggap preview dan tidak boleh diindeks (lihat bawah) |
 
 ### Preview tidak diindeks
@@ -78,20 +79,45 @@ State machine ada di `lib/orders/status.ts`. Transisi di luar diagram ditolak da
 
 Batas waktu: DRAFT 30 menit, pembayaran 15 menit (`lib/orders/service.ts`).
 
+Alur per produk (input, validasi, cek nomor, layar error) ada di `docs/flows.md`. Setiap produk bisa dibeli dari widget beranda dan dari `/produk/<slug>`; keduanya memakai panel yang sama.
+
+**Biaya metode bayar** (`data/payment-methods.ts`, masih contoh): QRIS Rp 0, virtual account Rp 2.000, e-wallet 1,5%. Biaya ini tampil di setiap pilihan metode dan dihitung ulang di server saat konfirmasi. Belum ada metode bayar di gerai retail.
+
+**Kode promo** (`lib/orders/promo.ts`): kolom opsional di checkout, satu kode per pesanan. Server memeriksa masa berlaku, minimal transaksi, produk, dan kuota, lalu menghitung diskon dari harga produk (bukan dari admin atau biaya metode). Diskon dihitung ulang saat konfirmasi; kalau kode sudah tidak berlaku, kode dilepas dan pembeli diberi tahu sebelum membayar. Percobaan dibatasi 15 per 10 menit per IP dan 6 per 30 menit per pesanan.
+
+**Setelah bayar:** pesanan yang DIPROSES lebih dari 5 menit menampilkan penjelasan, perkiraan waktu, dan kontak CS. Struk punya tombol "Beli lagi" (produk dan nomor disimpan di `sessionStorage` lalu formulir di `/produk/<slug>` terisi; tidak lewat URL) dan "Laporkan masalah" (pesan WhatsApp berisi nomor pesanan, tanpa token). Pesanan KADALUARSA atau GAGAL punya tombol "Buat pesanan baru" dengan isi yang sama (`POST /api/orders/<id>/reorder`, harga dihitung ulang).
+
+**Struk lewat email/WhatsApp** (opsional di checkout): dikirim saat BERHASIL atau REFUND_DIPROSES lewat `Notifier` (`lib/notify/`). Pesannya berisi link ke halaman struk, tidak pernah token atau SN. Mock hanya mencatat pesan di memori; di development lihat `/dev/outbox` (halaman ini 404 di build produksi).
+
 **Idempotensi:** tombol bayar dinonaktifkan selama permintaan berjalan, dan setiap kunjungan checkout mengirim satu `idempotencyKey`. Permintaan ulang dengan kunci yang sama mengembalikan pembayaran yang sama, dan permintaan bersamaan untuk satu order diantrekan. ID order juga dipakai sebagai `ref_id` ke supplier, jadi pengiriman ulang tidak membuat transaksi ganda.
 
 **Cek status** (`/cek-status`): pakai nomor pesanan lengkap, atau nomor HP + 4 karakter terakhir nomor pesanan. Hasilnya menyamarkan nomor tujuan (`0812****5678`) dan tidak memuat token, SN, atau nomor pesanan lengkap. Pembatasan: 20 pencarian per 10 menit per alamat IP, dan 5 per 15 menit per nomor HP. Pembuatan order dibatasi 60 per 10 menit per IP.
 
 ## Mode uji (mock)
 
-Nomor uji untuk supplier mock:
+Nomor uji untuk supplier mock. Berlaku untuk nomor HP, nomor meter, ID pelanggan, nomor VA BPJS, nomor e-wallet, dan User ID game (dilihat dari 4 digit terakhir):
 
-| Nomor berakhiran | Hasil |
-|---|---|
-| `0000` | Cek nomor meter/tagihan: "tidak ditemukan" |
-| `9999` | Cek nomor meter/tagihan: biller gangguan |
-| `1111` | Pembayaran diterima, lalu supplier menolak: status REFUND_DIPROSES |
-| lainnya | Berhasil sekitar 3 detik setelah dibayar |
+| Berakhiran | Hasil | Berlaku untuk |
+|---|---|---|
+| `0000` | Cek nomor: "tidak ditemukan" / akun belum terdaftar | Semua tagihan, token PLN, e-wallet, game |
+| `9999` | Cek nomor: biller sedang gangguan, bisa dicoba lagi | Semua tagihan, token PLN, e-wallet, game |
+| `2222` | "Tagihan bulan ini sudah dibayar" | PLN pascabayar, BPJS, PDAM, internet |
+| `3333` | "Tagihan belum tersedia" | PLN pascabayar, PDAM, internet |
+| `4444` | Tunggakan 3 bulan: rincian per bulan, denda per bulan untuk PLN dan PDAM | PLN pascabayar, PDAM, internet |
+| `1111` | Pembayaran diterima, lalu supplier menolak: REFUND_DIPROSES | Semua produk |
+| `5555` | Pembayaran diterima, supplier tidak pernah selesai: tetap DIPROSES (panel "masih diproses" muncul setelah 5 menit) | Semua produk |
+| lainnya | Berhasil sekitar 3 detik setelah dibayar | Semua produk |
+
+Nomor contoh yang lolos validasi: HP `081234567890`, meter PLN `12345678901`, ID pelanggan PLN `123456789012`, VA BPJS `8888801234567890`, PDAM `1234567`, internet `1234567890`, Mobile Legends `12345678` zona `1234`, Free Fire `123456789`, Genshin `812345678` server Asia. Ganti 4 digit terakhir untuk skenario di atas.
+
+Kode promo uji (hanya saat `PAYMENT_GATEWAY=mock`, di development atau kalau `promosEnabled` aktif):
+
+| Kode | Aturan | Untuk menguji |
+|---|---|---|
+| `UJI10RB` | Diskon 10%, maks Rp 10.000, minimal transaksi Rp 50.000, semua produk | Kode berlaku / minimal transaksi |
+| `UJIPLN` | Potongan Rp 2.000, hanya PLN, minimal Rp 20.000 | Produk tidak termasuk (coba di pulsa) |
+| `UJILAMA` | Sudah berakhir | Kode kedaluwarsa |
+| `UJIHABIS` | Kuota 0 | Kuota habis |
 
 **Simulator pembayaran:** di halaman pembayaran ada tombol "Simulasikan berhasil / gagal / kedaluwarsa". Tombol ini hanya ada saat `NODE_ENV=development` dan `PAYMENT_GATEWAY=mock`. Di build produksi komponennya tidak dirender dan endpoint `/api/dev/simulate-payment` menjawab 404.
 
@@ -102,7 +128,9 @@ Semua ditandai `TEMPORARY` di kode:
 - **Penyimpanan order** (`lib/orders/store.ts`): di memori proses, disimpan di `globalThis` supaya tidak hilang saat hot reload. Hilang saat server restart dan tidak dibagi antar-instance. Ganti dengan database: kunci unik pada ID order dan penguncian baris.
 - **Rate limit** (`lib/rate-limit.ts`): penghitung di memori. Ganti dengan penyimpanan bersama (misalnya Redis) kalau server lebih dari satu instance. Alamat IP diambil dari `x-forwarded-for`, yang hanya bisa dipercaya di belakang proxy yang menimpanya.
 - **Supplier dan payment gateway mock** (`lib/ppob/mock-provider.ts`, `lib/payments/mock-gateway.ts`).
-- **Kode promo**: checkout belum punya kolom kode promo dan belum ada aturan diskon di server, jadi `promosEnabled: false` di `data/site.ts` menyembunyikan banner promo, tombol salin kode, dan menu Promo di production. Di development tetap tampil. Rencananya ada di `docs/backlog.md`.
+- **Kode promo**: aturan dan kolom checkout sudah ada, tetapi kode aslinya belum (`[KODE_PROMO]`). Kuota dihitung dari order di memori. `promosEnabled: false` di `data/site.ts` menyembunyikan banner, tombol salin kode, menu Promo, dan kolom kode promo di production. Di development semuanya tampil, termasuk kode uji di atas.
+- **Notifier mock** (`lib/notify/mock-notifier.ts`): mencatat pesan di memori, tidak mengirim apa pun. Ganti dengan penyedia email/WhatsApp Business sebelum kolom "Kirim struk" diandalkan.
+- **Daftar wilayah PDAM, provider internet, dan game** (`lib/ppob/catalog.ts`): daftar contoh. Ganti dengan daftar biller dari supplier.
 - **Pengecekan status ke supplier** berjalan setiap kali order `DIPROSES` dibaca, belum dibatasi. Wajib dibatasi sebelum memakai supplier asli (`docs/backlog.md`).
 
 ## Placeholder yang perlu diisi
@@ -112,7 +140,7 @@ Konten dalam kurung siku adalah placeholder. `npm run check:placeholders` menamp
 | Placeholder | Lokasi |
 |---|---|
 | `PT [NAMA PERUSAHAAN]`, `[ALAMAT KANTOR LENGKAP ...]`, `[EMAIL CS]`, `[JAM OPERASIONAL CS]` | `data/site.ts` |
-| `[x]` menit respons CS, `[x]` hari kerja refund | `data/site.ts` |
+| `[x]` menit respons CS, `[x]` hari kerja refund, `[x]` jam batas pesanan diproses | `data/site.ts` |
 | `[PAYMENT_PARTNER]` | `data/site.ts` |
 | `[KODE_PROMO]`, `[tanggal]` | `data/promos.ts` |
 | `[KONFIRMASI]` daftar metode pembayaran dan biayanya | `data/payment-methods.ts` |
@@ -152,7 +180,7 @@ Pengukuran Lighthouse di laptop pengembangan tidak stabil (skor 66–75 dan TBT 
 - [ ] Semua placeholder terisi, aset dari `public/icons/README.md` tersedia, `npm run check:placeholders -- --strict` lulus
 - [ ] Item `docs/backlog.md` selesai, terutama batas pengecekan status ke supplier
 - [ ] Halaman legal ditinjau ahli hukum
-- [ ] Lengkapi konten SEO `/produk/*` lalu hapus noindex-nya. Sekarang tiap halaman masih stub ("Halaman sedang dibangun"). Yang dibutuhkan: formulir pembelian untuk produk itu, daftar harga dan biaya admin, cara bayar, FAQ khusus produk, title dan meta description sendiri, lalu hapus `robots: noIndex` di `app/produk/[slug]/page.tsx` dan tambahkan path-nya ke `INDEXABLE_ROUTES` di `lib/routes.ts` (otomatis masuk sitemap)
+- [ ] Indeks `/produk/*` setelah harga dari supplier asli. Halamannya sudah berfungsi (formulir, harga, FAQ, title, meta description) tetapi masih menampilkan harga contoh. Baca ulang FAQ-nya, hapus `robots: noIndex` di `app/produk/[slug]/page.tsx`, lalu tambahkan path-nya ke `INDEXABLE_ROUTES` di `lib/routes.ts` (otomatis masuk sitemap)
 - [ ] Production terindeks: di Vercel otomatis (`VERCEL_ENV=production`); di host lain isi `DEPLOY_ENV=production`. Setelah go-live, cek `robots.txt` berisi `Allow: /` dan header `X-Robots-Tag` tidak ada
 - [ ] Median PSI mobile ≥ 90 dan TBT ≤ 300 ms (lihat "Deploy preview & ukur dengan PageSpeed Insights")
 - [ ] `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:e2e`, dan `npm run build` lulus

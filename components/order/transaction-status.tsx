@@ -1,19 +1,23 @@
 "use client"
 
 import Link from "next/link"
-import { CheckIcon, PrinterIcon } from "lucide-react"
+import { CheckIcon, Clock3Icon, PrinterIcon } from "lucide-react"
 import { cn } from "cn"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { FlowStepper, type FlowStep } from "@/components/shared/flow-stepper"
-import { getWhatsAppUrl, site } from "@/data/site"
-import { formatCustomerNumber, formatDateTime } from "@/lib/format"
+import { site } from "@/data/site"
+import { formatCustomerNumber, formatDateTime, formatRupiah } from "@/lib/format"
 import type { OrderStatus } from "@/lib/orders/status"
+import { PROCESSING_SLOW_AFTER_MS, askAboutOrderMessage, reportProblemMessage, slowProcessingMessage } from "@/lib/orders/support"
 import type { OrderView } from "@/lib/orders/types"
+import { BuyAgainLink } from "./buy-again-link"
+import { ContactCs } from "./contact-cs"
 import { CopyTextButton } from "./copy-text-button"
 import { OrderDetails, OrderIdRow } from "./order-details"
 import { PriceBreakdown } from "./price-breakdown"
+import { ReorderButton } from "./reorder-button"
 import { StatusBadge } from "./status-badge"
-import { useOrder } from "./use-order"
+import { useElapsed, useOrder } from "./use-order"
 
 const HEADLINE: Partial<Record<OrderStatus, { title: string; body: string }>> = {
   DIPROSES: {
@@ -26,7 +30,7 @@ const HEADLINE: Partial<Record<OrderStatus, { title: string; body: string }>> = 
   },
   REFUND_DIPROSES: {
     title: "Transaksi gagal, dana Anda dikembalikan",
-    body: `Pembayaran sudah kami terima, tetapi penyedia gagal memproses pesanan. Dana dikembalikan ke metode pembayaran Anda dalam ${site.refundDays} hari kerja, tanpa perlu mengajukan.`,
+    body: "Pembayaran sudah kami terima, tetapi penyedia gagal memproses pesanan. Dana dikembalikan otomatis, tanpa perlu mengajukan.",
   },
   GAGAL: {
     title: "Pembayaran tidak berhasil",
@@ -52,17 +56,17 @@ function stepsFor(status: OrderStatus): FlowStep[] {
       description: status === "REFUND_DIPROSES" ? "Ditolak penyedia" : undefined,
       state: status === "DIPROSES" ? "current" : status === "BERHASIL" ? "done" : status === "REFUND_DIPROSES" ? "failed" : "upcoming",
     },
-    status === "REFUND_DIPROSES"
-      ? { title: "Refund diproses", state: "current" }
-      : { title: "Selesai", state: status === "BERHASIL" ? "done" : "upcoming" },
+    status === "REFUND_DIPROSES" ? { title: "Refund diproses", state: "current" } : { title: "Selesai", state: status === "BERHASIL" ? "done" : "upcoming" },
   ]
 }
 
 export function TransactionStatus({ initial }: { initial: OrderView }) {
   const { order, offline } = useOrder(initial, { poll: (current) => current.status === "DIPROSES", intervalMs: 2_000 })
+  const elapsed = useElapsed(order.paidAt, order.serverNow)
   const headline = HEADLINE[order.status]
   const success = order.status === "BERHASIL"
-  const whatsappUrl = getWhatsAppUrl(`Halo CS ${site.name}, saya mau menanyakan pesanan ${order.id}.`)
+  const slow = order.status === "DIPROSES" && elapsed !== null && elapsed >= PROCESSING_SLOW_AFTER_MS
+  const ended = order.status === "KADALUARSA" || order.status === "GAGAL"
 
   return (
     <div className="flex flex-col gap-4">
@@ -79,42 +83,114 @@ export function TransactionStatus({ initial }: { initial: OrderView }) {
               {headline?.title ?? "Status pesanan"}
             </h1>
             {headline && <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-ink-muted">{headline.body}</p>}
-            {order.status === "REFUND_DIPROSES" && order.supplierMessage && (
-              <p className="mt-2 text-sm text-ink-muted">Keterangan penyedia: {order.supplierMessage}</p>
-            )}
             {offline && <p className="mt-2 text-sm font-medium text-pending">Koneksi terputus. Status akan diperbarui saat koneksi kembali.</p>}
           </div>
         </div>
 
         <FlowStepper steps={stepsFor(order.status)} label="Tahapan transaksi" className="mt-8 print:hidden" />
 
-        <div className="mt-6 flex flex-wrap gap-3 print:hidden">
+        {slow && <SlowProcessing order={order} />}
+        {order.status === "REFUND_DIPROSES" && <RefundSteps order={order} />}
+
+        <div className="mt-6 flex flex-wrap items-start gap-3 print:hidden">
           {success && (
-            <Button type="button" variant="outline" onClick={() => window.print()}>
-              <PrinterIcon className="size-4" aria-hidden="true" />
-              Simpan / cetak struk
-            </Button>
+            <>
+              <BuyAgainLink order={order} className={buttonVariants()}>
+                Beli lagi
+              </BuyAgainLink>
+              <Button type="button" variant="outline" onClick={() => window.print()}>
+                <PrinterIcon className="size-4" aria-hidden="true" />
+                Simpan / cetak struk
+              </Button>
+            </>
           )}
-          {(order.status === "REFUND_DIPROSES" || order.status === "GAGAL" || order.status === "KADALUARSA") && whatsappUrl && (
-            <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "outline" })}>
-              Hubungi CS lewat WhatsApp
-            </a>
-          )}
+          {ended && <ReorderButton orderId={order.id} />}
           {order.status === "REFUND_DIPROSES" && (
-            <Link href="/kebijakan-refund" className={buttonVariants({ variant: "ghost" })}>
+            <Link href="/kebijakan-refund" className={buttonVariants({ variant: "outline" })}>
               Baca Kebijakan Refund
             </Link>
           )}
-          {order.status !== "DIPROSES" && (
-            <Link href="/#beli" className={buttonVariants({ variant: success ? "ghost" : "default" })}>
-              {success ? "Beli lagi" : "Buat pesanan baru"}
+          {order.status !== "DIPROSES" && !ended && !success && (
+            <Link href="/#beli" className={buttonVariants({ variant: "ghost" })}>
+              Kembali ke beranda
             </Link>
           )}
         </div>
+        {(success || ended || order.status === "REFUND_DIPROSES") && (
+          <ContactCs
+            className="mt-4 print:hidden"
+            orderId={order.id}
+            label={success ? "Laporkan masalah" : "Hubungi CS"}
+            message={success ? reportProblemMessage(order, site.name) : askAboutOrderMessage(order, site.name)}
+          />
+        )}
       </section>
 
       <Receipt order={order} />
     </div>
+  )
+}
+
+/** After five minutes of DIPROSES: what is going on, how long it may take, and who to ask. */
+function SlowProcessing({ order }: { order: OrderView }) {
+  return (
+    <div role="status" data-testid="slow-processing" className="mt-6 flex gap-3 rounded-xl bg-pending-soft p-4 sm:p-5">
+      <Clock3Icon className="mt-0.5 size-5 shrink-0 text-pending" aria-hidden="true" />
+      <div className="min-w-0">
+        <p className="text-[15px] font-bold text-ink">Pesanan masih diproses penyedia</p>
+        <p className="mt-1 text-sm leading-relaxed text-ink">
+          Sudah lebih dari 5 menit sejak pembayaran diterima. Biasanya karena antrean di operator atau biller. Anda tidak perlu membayar lagi: pesanan tetap
+          diproses, dan kalau penyedia gagal, dana dikembalikan otomatis.
+        </p>
+        <p className="mt-2 text-sm font-semibold text-ink">Estimasi: selesai paling lambat {site.processingMaxHours} jam setelah pembayaran.</p>
+        <ContactCs className="mt-3" variant="outline" orderId={order.id} label="Hubungi CS" message={slowProcessingMessage(order, site.name)} />
+      </div>
+    </div>
+  )
+}
+
+function RefundSteps({ order }: { order: OrderView }) {
+  const method = order.payment?.methodName ?? "metode pembayaran Anda"
+  return (
+    <section aria-labelledby="refund-title" data-testid="refund-steps" className="mt-6 rounded-xl border border-line p-4 sm:p-5">
+      <h2 id="refund-title" className="text-[15px] font-bold text-ink">
+        Proses pengembalian dana
+      </h2>
+      <ol className="mt-3 flex flex-col gap-3 text-sm leading-relaxed text-ink">
+        <li className="flex gap-3">
+          <StepDot state="done" />
+          <span>
+            Penyedia menolak pesanan.{order.supplierMessage && <span className="text-ink-muted"> Keterangan: {order.supplierMessage}</span>}
+          </span>
+        </li>
+        <li className="flex gap-3">
+          <StepDot state="current" />
+          <span>
+            Pengembalian {formatRupiah(order.quote.total)} diajukan ke {site.paymentPartner}. Anda tidak perlu mengajukan apa pun.
+          </span>
+        </li>
+        <li className="flex gap-3">
+          <StepDot state="upcoming" />
+          <span>
+            Dana masuk ke {method} dalam {site.refundDays} hari kerja. Waktu tepatnya tergantung bank atau e-wallet Anda.
+          </span>
+        </li>
+      </ol>
+    </section>
+  )
+}
+
+function StepDot({ state }: { state: "done" | "current" | "upcoming" }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "mt-1 size-3 shrink-0 rounded-full",
+        state === "done" && "bg-success",
+        state === "current" && "bg-pending ring-4 ring-pending-soft",
+        state === "upcoming" && "border-2 border-line-strong bg-white"
+      )}
+    />
   )
 }
 
@@ -158,7 +234,13 @@ function Receipt({ order }: { order: OrderView }) {
         </dl>
       )}
       <div aria-hidden="true" className="struk-divider my-5" />
-      <PriceBreakdown quote={order.quote} totalLabel={order.status === "BERHASIL" || order.status === "DIPROSES" ? "Total dibayar" : "Total"} />
+      <PriceBreakdown
+        quote={order.quote}
+        priceLabel={order.kind === "bill" ? "Tagihan" : "Harga"}
+        methodName={order.payment?.methodName}
+        promoCode={order.promoCode}
+        totalLabel={order.status === "BERHASIL" || order.status === "DIPROSES" ? "Total dibayar" : "Total"}
+      />
       <OrderIdRow id={order.id} className="mt-5" />
     </section>
   )

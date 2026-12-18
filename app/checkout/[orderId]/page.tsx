@@ -1,6 +1,7 @@
 import { Suspense } from "react"
 import type { Metadata } from "next"
 import { CheckoutForm } from "@/components/order/checkout-form"
+import { promoCodesEnabled } from "@/data/promos"
 import { OrderPageFrame, OrderSkeleton } from "@/components/order/order-page"
 import { isMockMode, loadOrderFor } from "@/lib/orders/load"
 import { privatePage } from "@/lib/routes"
@@ -22,5 +23,5 @@ export default function Page({ params }: PageProps<"/checkout/[orderId]">) {
 
 async function Checkout({ params }: Pick<PageProps<"/checkout/[orderId]">, "params">) {
   const order = await loadOrderFor("checkout", (await params).orderId)
-  return <CheckoutForm order={order} isMock={isMockMode()} />
+  return <CheckoutForm order={order} isMock={isMockMode()} promoEnabled={promoCodesEnabled} />
 }

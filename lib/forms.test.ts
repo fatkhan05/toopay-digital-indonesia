@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest"
-import { checkoutForm, customerNumberForm, lookupByIdForm, lookupByPhoneForm, newsletterForm } from "./forms"
-import { checkoutFormSchema, customerNumberSchema, lookupByIdSchema, lookupByPhoneSchema, newsletterSchema } from "./validations"
+import { checkoutForm, customerNumberForm, gameAccountForm, lookupByIdForm, lookupByPhoneForm, newsletterForm, promoForm } from "./forms"
+import { GAMES } from "./ppob/catalog"
+import {
+  checkoutFormSchema,
+  customerNumberSchema,
+  gameAccountSchema,
+  lookupByIdSchema,
+  lookupByPhoneSchema,
+  newsletterSchema,
+  promoCodeSchema,
+} from "./validations"
 import type { BillType } from "./ppob/types"
 
 // The client mirrors must agree with the server schemas: same verdict, same parsed value, same first message.
@@ -49,10 +58,40 @@ describe("checkoutForm", () => {
       { paymentMethod: "qris", contactPhone: "0812" },
       { paymentMethod: "qris", contactPhone: "0212345678" },
       { paymentMethod: "bitcoin" },
+      { paymentMethod: "bca", contactEmail: "" },
+      { paymentMethod: "bca", contactEmail: " Nama@Contoh.ID " },
+      { paymentMethod: "bca", contactEmail: "nama@" },
+      { paymentMethod: "bca", contactPhone: "081234567890", contactEmail: "nama@contoh.id" },
       {},
     ]
     for (const input of inputs) expectSameResult(checkoutForm, checkoutFormSchema, input)
   })
+})
+
+describe("promoForm", () => {
+  it("matches the server schema", () => {
+    for (const code of ["", "ab", " uji10rb ", "UJI 10RB", "UJI-10", "A".repeat(21), "HEMAT2026"]) expectSameResult(promoForm, promoCodeSchema, { code })
+  })
+})
+
+describe("gameAccountForm", () => {
+  const inputs = [
+    { userId: "", zoneId: "" },
+    { userId: "12345678", zoneId: "" },
+    { userId: "12345678", zoneId: "1234" },
+    { userId: "1234 5678", zoneId: " 12 34 " },
+    { userId: "12a45678", zoneId: "1234" },
+    { userId: "123", zoneId: "1234" },
+    { userId: "1234567890123", zoneId: "1234" },
+    { userId: "123456789", zoneId: "asia" },
+    { userId: "123456789", zoneId: "mars" },
+    { userId: "123456789" },
+  ]
+  for (const game of GAMES) {
+    it(`matches the server schema for ${game.name}`, () => {
+      for (const input of inputs) expectSameResult(gameAccountForm(game), gameAccountSchema(game.id), input)
+    })
+  }
 })
 
 describe("lookup forms", () => {

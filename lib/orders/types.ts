@@ -1,5 +1,6 @@
 import type { PaymentMethodId, PaymentMethodKind } from "@/data/payment-methods"
-import type { BillType, ProductCategory } from "@/lib/ppob/types"
+import type { ServiceSlug } from "@/data/products"
+import type { BillLine, BillType, ProductCategory } from "@/lib/ppob/types"
 import type { Quote } from "./pricing"
 import type { OrderStatus } from "./status"
 
@@ -10,22 +11,30 @@ export type Detail = { label: string; value: string }
 export type PaymentInstructions =
   | { kind: "qris"; qrString: string }
   | { kind: "va"; bankName: string; accountNumber: string }
-  | { kind: "ewallet"; walletName: string }
+  /** appUrl opens the wallet app (deeplink); qrString is the fallback for paying from another phone. */
+  | { kind: "ewallet"; walletName: string; appUrl: string; qrString: string }
 
 /** Internal record. Never sent to the browser as is: see OrderView and OrderSummary. */
 export type Order = {
   id: string
   status: OrderStatus
   sku: string
+  serviceSlug: ServiceSlug
   kind: OrderKind
   billType?: BillType
   productLabel: string
   customerNo: string
+  /** Game zone or server, when the game needs one. */
+  zoneId?: string
   customerName?: string
   details: Detail[]
+  /** Monthly lines of a postpaid bill, for the breakdown on checkout and the receipt. */
+  billLines?: BillLine[]
   quote: Quote
-  /** Optional, for products whose customer number is not a phone (PLN, bills): lets cek-status find the order. */
+  promo?: { code: string; discount: number }
+  /** WhatsApp number for the receipt. Also lets cek-status find orders whose customer number is not a phone. */
   contactPhone?: string
+  contactEmail?: string
   payment?: {
     method: PaymentMethodId
     reference: string
@@ -39,6 +48,8 @@ export type Order = {
     serialNumber?: string
     message?: string
   }
+  /** Final statuses a receipt or refund notice was already sent for, so a re-read never sends twice. */
+  notified?: OrderStatus[]
   createdAt: number
   updatedAt: number
   /** Deadline for confirming a DRAFT order. */
@@ -52,13 +63,19 @@ export type Order = {
 export type OrderView = {
   id: string
   status: OrderStatus
+  sku: string
+  serviceSlug: ServiceSlug
   kind: OrderKind
   productLabel: string
   customerNo: string
+  zoneId?: string
   customerName?: string
   details: Detail[]
+  billLines?: BillLine[]
   quote: Quote
+  promoCode?: string
   contactPhone?: string
+  contactEmail?: string
   payment?: {
     method: PaymentMethodId
     methodName: string

@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input"
 import type { BillType } from "@/lib/ppob/types"
 import { BILL_RULES } from "@/lib/bill-rules"
 import { customerNumberForm } from "@/lib/forms"
+import { ClientForm } from "@/components/shared/client-form"
 
 type Props = {
   type: BillType
@@ -16,9 +17,10 @@ type Props = {
   onSubmit: (customerNo: string) => void
   /** Called on every edit so a previous inquiry result never sits next to a different number. */
   onEdit: () => void
+  defaultValue?: string
 }
 
-export function CustomerNumberForm({ type, loading, onSubmit, onEdit }: Props) {
+export function CustomerNumberForm({ type, loading, onSubmit, onEdit, defaultValue = "" }: Props) {
   const rule = BILL_RULES[type]
   const schema = customerNumberForm(type)
   const {
@@ -27,7 +29,7 @@ export function CustomerNumberForm({ type, loading, onSubmit, onEdit }: Props) {
     formState: { errors },
   } = useForm<z.input<typeof schema>, unknown, z.output<typeof schema>>({
     resolver: zodResolver(schema),
-    defaultValues: { customerNo: "" },
+    defaultValues: { customerNo: defaultValue },
   })
 
   const id = `widget-${type}-customer`
@@ -35,7 +37,7 @@ export function CustomerNumberForm({ type, loading, onSubmit, onEdit }: Props) {
   const field = register("customerNo", { onChange: onEdit })
 
   return (
-    <form noValidate onSubmit={handleSubmit((values) => onSubmit(values.customerNo))} className="flex flex-col gap-2">
+    <ClientForm noValidate onSubmit={handleSubmit((values) => onSubmit(values.customerNo))} className="flex flex-col gap-2">
       <label htmlFor={id} className="text-sm font-semibold text-ink">
         {rule.fieldLabel}
       </label>
@@ -66,6 +68,6 @@ export function CustomerNumberForm({ type, loading, onSubmit, onEdit }: Props) {
           {rule.hint}
         </p>
       )}
-    </form>
+    </ClientForm>
   )
 }

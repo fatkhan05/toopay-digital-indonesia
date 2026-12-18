@@ -12,6 +12,7 @@ import { formatDateTime, formatRupiah } from "@/lib/format"
 import type { OrderSummary } from "@/lib/orders/types"
 import { lookupByIdForm, lookupByPhoneForm } from "@/lib/forms"
 import { StatusBadge } from "./status-badge"
+import { ClientForm } from "@/components/shared/client-form"
 
 type Mode = "id" | "phone"
 type Outcome = { mode: Mode; results: OrderSummary[] } | { mode: Mode; error: string }
@@ -102,7 +103,7 @@ function ByOrderId({ onOutcome }: { onOutcome: (outcome: Outcome) => void }) {
   }
 
   return (
-    <form noValidate onSubmit={form.handleSubmit(submit)} className="flex flex-col gap-2">
+    <ClientForm noValidate onSubmit={form.handleSubmit(submit)} className="flex flex-col gap-2">
       <label htmlFor="lookup-order-id" className="text-sm font-semibold text-ink">
         Nomor pesanan
       </label>
@@ -124,7 +125,7 @@ function ByOrderId({ onOutcome }: { onOutcome: (outcome: Outcome) => void }) {
         </p>
       )}
       <SubmitButton loading={isSubmitting} />
-    </form>
+    </ClientForm>
   )
 }
 
@@ -139,7 +140,7 @@ function ByPhone({ onOutcome }: { onOutcome: (outcome: Outcome) => void }) {
   }
 
   return (
-    <form noValidate onSubmit={form.handleSubmit(submit)} className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_200px]">
+    <ClientForm noValidate onSubmit={form.handleSubmit(submit)} className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_200px]">
       <div className="flex flex-col gap-2">
         <label htmlFor="lookup-phone" className="text-sm font-semibold text-ink">
           Nomor HP
@@ -188,7 +189,7 @@ function ByPhone({ onOutcome }: { onOutcome: (outcome: Outcome) => void }) {
       <div className="sm:col-span-2">
         <SubmitButton loading={isSubmitting} />
       </div>
-    </form>
+    </ClientForm>
   )
 }
 

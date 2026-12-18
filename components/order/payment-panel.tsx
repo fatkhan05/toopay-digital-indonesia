@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
-import { Button } from "@/components/ui/button"
+import { ChevronDownIcon } from "lucide-react"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { site } from "@/data/site"
 import { formatCountdown, formatCustomerNumber, formatRupiah, formatTime } from "@/lib/format"
 import type { OrderView, PaymentInstructions } from "@/lib/orders/types"
@@ -75,7 +76,7 @@ export function PaymentPanel({ initial, isMock, simulator }: Props) {
             <CopyTextButton value={String(order.quote.total)} label="Jumlah" />
           </div>
 
-          <Instructions instructions={payment.instructions} total={order.quote.total} />
+          <Instructions instructions={payment.instructions} total={order.quote.total} isMock={isMock} />
 
           {isMock && (
             <p className="mt-4 rounded-lg bg-pending-soft px-3 py-2 text-[13px] leading-snug font-medium text-pending">
@@ -101,7 +102,7 @@ export function PaymentPanel({ initial, isMock, simulator }: Props) {
           Ringkasan pesanan
         </h2>
         <OrderDetails order={order} className="mt-1" />
-        <PriceBreakdown quote={order.quote} className="mt-5" />
+        <PriceBreakdown quote={order.quote} priceLabel={order.kind === "bill" ? "Tagihan" : "Harga"} methodName={payment.methodName} promoCode={order.promoCode} className="mt-5" />
         <OrderIdRow id={order.id} className="mt-5" />
         <p className="mt-4 text-[13px] leading-snug text-ink-muted">
           {site.name} tidak pernah meminta PIN, OTP, atau password m-banking Anda.
@@ -126,17 +127,62 @@ function Steps({ items }: { items: string[] }) {
   )
 }
 
-function Instructions({ instructions, total }: { instructions: PaymentInstructions; total: number }) {
+function QrPlaceholder({ label }: { label: string }) {
+  return (
+    <div
+      data-placeholder="qris"
+      className="mx-auto mt-5 flex aspect-square w-full max-w-[220px] items-center justify-center rounded-2xl border-2 border-dashed border-line-strong bg-white p-4 text-center text-sm font-semibold text-ink-muted"
+    >
+      {label}
+    </div>
+  )
+}
+
+/** One payment channel, folded so the buyer opens only the one they use. Native <details>: no JavaScript. */
+function Channel({ title, steps, open = false }: { title: string; steps: string[]; open?: boolean }) {
+  return (
+    <details name="kanal-bayar" open={open} className="group border-line not-last:border-b">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-lg py-3 text-[15px] font-bold text-ink hover:text-brand focus-visible:outline-solid focus-visible:outline-3 focus-visible:outline-brand/45 [&::-webkit-details-marker]:hidden">
+        {title}
+        <ChevronDownIcon aria-hidden="true" className="size-5 shrink-0 text-ink-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+      </summary>
+      <div className="pb-4">
+        <Steps items={steps} />
+      </div>
+    </details>
+  )
+}
+
+// [KONFIRMASI] Generic steps. Replace with the per-bank steps [PAYMENT_PARTNER] publishes once the contract is signed:
+// menu names differ between banks and change over time.
+function vaChannels(bankName: string, total: number) {
+  const amount = formatRupiah(total)
+  return [
+    {
+      title: `m-Banking ${bankName}`,
+      steps: [`Buka aplikasi m-banking ${bankName} lalu masuk.`, "Pilih menu pembayaran atau transfer ke Virtual Account.", `Masukkan nomor Virtual Account di atas, periksa nama merchant dan nominal ${amount}, lalu bayar.`],
+    },
+    {
+      title: `ATM ${bankName}`,
+      steps: ["Masukkan kartu dan PIN.", "Pilih menu Transfer atau Pembayaran, lalu Virtual Account.", `Masukkan nomor Virtual Account, pastikan nominalnya ${amount}, lalu konfirmasi.`],
+    },
+    {
+      title: "Dari bank lain",
+      steps: [
+        "Buka m-banking bank Anda dan pilih transfer antarbank.",
+        `Pilih bank tujuan ${bankName}, lalu masukkan nomor Virtual Account sebagai nomor rekening.`,
+        `Transfer tepat ${amount}. Bank Anda mungkin mengenakan biaya transfer sendiri.`,
+      ],
+    },
+  ]
+}
+
+function Instructions({ instructions, total, isMock }: { instructions: PaymentInstructions; total: number; isMock: boolean }) {
   switch (instructions.kind) {
     case "qris":
       return (
         <>
-          <div
-            data-placeholder="qris"
-            className="mx-auto mt-5 flex aspect-square w-full max-w-[220px] items-center justify-center rounded-2xl border-2 border-dashed border-line-strong bg-white p-4 text-center text-sm font-semibold text-ink-muted"
-          >
-            [Kode QRIS dari {site.paymentPartner}]
-          </div>
+          <QrPlaceholder label={`[Kode QRIS dari ${site.paymentPartner}]`} />
           <Steps
             items={[
               "Buka aplikasi m-banking atau e-wallet yang mendukung QRIS.",
@@ -156,27 +202,40 @@ function Instructions({ instructions, total }: { instructions: PaymentInstructio
             </div>
             <CopyTextButton value={instructions.accountNumber} label="Nomor VA" />
           </div>
-          <Steps
-            items={[
-              `Buka m-banking, internet banking, atau ATM ${instructions.bankName}.`,
-              "Pilih menu Transfer, lalu Virtual Account.",
-              `Masukkan nomor di atas, pastikan nominalnya ${formatRupiah(total)}, lalu bayar.`,
-            ]}
-          />
+          <p className="mt-5 text-sm font-semibold text-ink-muted">Cara bayar</p>
+          <div className="mt-1">
+            {vaChannels(instructions.bankName, total).map((channel, index) => (
+              <Channel key={channel.title} title={channel.title} steps={channel.steps} open={index === 0} />
+            ))}
+          </div>
         </>
       )
     case "ewallet":
       return (
         <>
-          <p
-            data-placeholder="ewallet-redirect"
-            className="mt-4 rounded-xl border-2 border-dashed border-line-strong p-4 text-center text-sm font-semibold text-ink-muted"
-          >
-            [Tombol buka aplikasi {instructions.walletName} dari {site.paymentPartner}]
-          </p>
+          {/* Phones: open the wallet app directly. Desktop: no app here, so the QR comes first. */}
+          <div className="mt-5 md:hidden">
+            <a href={instructions.appUrl} className={`${buttonVariants({ size: "lg" })} h-13 w-full text-[17px]`}>
+              Buka aplikasi {instructions.walletName}
+            </a>
+            {isMock && <p className="mt-2 text-center text-[13px] text-ink-muted">Mode uji: tombol ini tidak membuka aplikasi.</p>}
+            <details className="group mt-4 rounded-xl border border-line px-4">
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-[15px] font-semibold text-ink [&::-webkit-details-marker]:hidden">
+                Bayar dari HP lain? Pindai kode QR
+                <ChevronDownIcon aria-hidden="true" className="size-5 shrink-0 text-ink-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+              </summary>
+              <div className="pb-4">
+                <QrPlaceholder label={`[Kode QR ${instructions.walletName} dari ${site.paymentPartner}]`} />
+              </div>
+            </details>
+          </div>
+          <div className="hidden md:block">
+            <QrPlaceholder label={`[Kode QR ${instructions.walletName} dari ${site.paymentPartner}]`} />
+            <p className="mt-3 text-center text-sm text-ink-muted">Pindai dengan aplikasi {instructions.walletName} di HP Anda.</p>
+          </div>
           <Steps
             items={[
-              `Buka aplikasi ${instructions.walletName} di HP Anda.`,
+              `Buka aplikasi ${instructions.walletName} lewat tombol di atas, atau pindai kode QR-nya.`,
               `Setujui permintaan pembayaran ${formatRupiah(total)} dari ${site.name}.`,
               "Kembali ke halaman ini. Status diperbarui otomatis.",
             ]}

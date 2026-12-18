@@ -1,4 +1,5 @@
 import { getOperator } from "@/lib/operators"
+import { getGame } from "./catalog"
 import { WALLETS, type Product } from "./types"
 
 /** Full product name for summaries and receipts, e.g. "Pulsa Telkomsel 10.000". */
@@ -15,6 +16,8 @@ export function productLabel(product: Product): string {
       return `Token PLN ${product.name}`
     case "ewallet":
       return `Saldo ${wallet ?? "E-Wallet"} ${product.name}`
+    case "game":
+      return `${getGame(product.gameId)?.name ?? "Voucher Game"} ${product.name}`
   }
 }
 

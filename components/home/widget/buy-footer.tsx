@@ -9,7 +9,7 @@ import type { WidgetSelection } from "./types"
 
 type PriceNotice = { selectionKey: string; orderId: string; shownTotal: number; total: number }
 
-const keyOf = (selection: WidgetSelection) => `${selection.sku}:${selection.customerNo}`
+const keyOf = (selection: WidgetSelection) => `${selection.sku}:${selection.customerNo}:${selection.zoneId ?? ""}`
 
 type Props = {
   selection: WidgetSelection | null
@@ -58,7 +58,7 @@ export function BuyFooter({ selection, pendingHint, active, buttonLabel = "Beli 
       const response = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sku: selection.sku, customerNo: selection.customerNo }),
+        body: JSON.stringify({ sku: selection.sku, customerNo: selection.customerNo, zoneId: selection.zoneId }),
       })
       const data = (await response.json().catch(() => ({}))) as { order?: OrderView; error?: string }
       if (!response.ok || !data.order) {

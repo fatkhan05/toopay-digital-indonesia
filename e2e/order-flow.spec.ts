@@ -1,5 +1,4 @@
-import { expect, test } from "@playwright/test"
-import { ORDER_URL, PAYMENT_URL, STATUS_URL, buyFromWidget, chooseRadio, orderIdFrom, payWith, plnMeter, simulate, startPulsaOrder, telkomselNumber, widget } from "./helpers"
+import { expect, test, ORDER_URL, PAYMENT_URL, STATUS_URL, buyFromWidget, chooseRadio, orderIdFrom, payWith, plnMeter, simulate, startPulsaOrder, telkomselNumber, pressCheck, widget } from "./helpers"
 
 test.describe("alur pembelian", () => {
   test("pulsa: widget, checkout, pembayaran, struk berhasil", async ({ page }) => {
@@ -31,14 +30,14 @@ test.describe("alur pembelian", () => {
     await page.goto("/")
     await page.getByRole("tab", { name: "PLN" }).click()
     await page.locator("#widget-pln-prabayar-customer").fill(meter)
-    await widget(page).getByRole("button", { name: "Cek", exact: true }).click()
+    await pressCheck(page)
     await expect(widget(page).getByText(`PELANGGAN UJI ${meter.slice(-4)}`)).toBeVisible()
     await widget(page).locator('label:has(input[value="pln-50000"])').click()
     await buyFromWidget(page)
 
     // The server re-checks the meter: the name shown at checkout comes from the order, not the widget.
     await expect(page.getByRole("region", { name: "Pesanan Anda" }).getByText(`PELANGGAN UJI ${meter.slice(-4)}`)).toBeVisible()
-    await expect(page.getByRole("textbox", { name: "Nomor HP (opsional)" })).toBeVisible()
+    await expect(page.getByRole("textbox", { name: "Nomor WhatsApp" })).toBeVisible()
     await payWith(page, "QRIS")
     await expect(page.getByText(/Kode QRIS dari/)).toBeVisible()
 
@@ -62,7 +61,7 @@ test.describe("alur pembelian", () => {
     await payWith(page, "OVO")
     await simulate(page, "gagal")
     await expect(page.getByRole("heading", { name: "Pembayaran tidak berhasil" })).toBeVisible()
-    await expect(page.getByRole("link", { name: "Buat pesanan baru" })).toBeVisible()
+    await expect(page.getByRole("button", { name: "Buat pesanan baru" })).toBeVisible()
   })
 
   test("pembayaran kedaluwarsa", async ({ page }) => {

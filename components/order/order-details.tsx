@@ -1,16 +1,18 @@
 import { cn } from "cn"
+import { BillBreakdown } from "@/components/home/widget/bill-breakdown"
 import type { OrderView } from "@/lib/orders/types"
 import { CopyTextButton } from "./copy-text-button"
 
 /** Product and destination: what the buyer must recognise before paying, and what the receipt repeats. */
 export function OrderDetails({ order, className }: { order: OrderView; className?: string }) {
+  const nameLabel = order.kind === "game" ? "Nickname" : order.kind === "ewallet" ? "Nama akun" : "Nama pelanggan"
   return (
     <div className={className}>
       <p className="text-lg leading-snug font-extrabold text-ink">{order.productLabel}</p>
       <dl className="mt-3 grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] gap-x-4 gap-y-2 text-[15px]">
         {order.customerName && (
           <>
-            <dt className="text-ink-muted">Nama pelanggan</dt>
+            <dt className="text-ink-muted">{nameLabel}</dt>
             <dd className="font-bold break-words text-ink">{order.customerName}</dd>
           </>
         )}
@@ -18,6 +20,9 @@ export function OrderDetails({ order, className }: { order: OrderView; className
           <DetailRow key={detail.label} label={detail.label} value={detail.value} />
         ))}
       </dl>
+      {order.billLines && order.billLines.length > 1 && (
+        <BillBreakdown monthsOnly className="mt-4 rounded-xl bg-canvas p-3 sm:p-4" bill={{ lines: order.billLines, penalty: order.quote.penalty, adminFee: order.quote.adminFee }} />
+      )}
     </div>
   )
 }

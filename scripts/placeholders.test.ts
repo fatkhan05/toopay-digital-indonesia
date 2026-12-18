@@ -58,11 +58,12 @@ describe("groupFindings", () => {
 describe("planRoutes", () => {
   it("expands static, prerendered and sampled routes and skips the rest", () => {
     const { urls, skipped } = planRoutes(
-      ["/", "/api/orders", "/robots.txt", "/_not-found", "/_global-error", "/produk/[slug]", "/checkout/[orderId]", "/transaksi/[orderId]"],
+      ["/", "/api/orders", "/robots.txt", "/_not-found", "/_global-error", "/dev/outbox", "/produk/[slug]", "/checkout/[orderId]", "/transaksi/[orderId]"],
       ["/", "/produk/pln", "/produk/pulsa"],
       { "/checkout/[orderId]": [{ path: "/checkout/abc", expectStatus: 200 }] }
     )
-    expect(urls.map((url: { path: string }) => url.path)).toEqual(["/", "/__cek-placeholder-tidak-ada", "/checkout/abc", "/produk/pln", "/produk/pulsa"])
+    expect(urls.map((url: { path: string }) => url.path)).toEqual(["/", "/__cek-placeholder-tidak-ada", "/checkout/abc", "/dev/outbox", "/produk/pln", "/produk/pulsa"])
+    expect(urls.find((url: { path: string }) => url.path === "/dev/outbox")).toMatchObject({ expectStatus: 404 })
     expect(skipped.map((entry: { route: string }) => entry.route)).toEqual(["/_global-error", "/transaksi/[orderId]"])
   })
 })

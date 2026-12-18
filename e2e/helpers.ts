@@ -1,4 +1,20 @@
-import { expect, type APIRequestContext, type Page } from "@playwright/test"
+import { expect, test as base, type APIRequestContext, type Locator, type Page } from "@playwright/test"
+
+export { expect }
+
+/**
+ * Each test acts as its own client (x-forwarded-for), so rate limits (orders per IP, account checks)
+ * count per test, the way they count per visitor in production, instead of across the whole run.
+ */
+export const test = base.extend({
+  extraHTTPHeaders: async ({}, provide) => {
+    await provide({ "x-forwarded-for": `10.${rand(255)}.${rand(255)}.${rand(254) + 1}` })
+  },
+})
+
+function rand(max: number) {
+  return Math.floor(Math.random() * (max + 1))
+}
 
 export const ORDER_URL = /\/checkout\/[0-9a-f-]{36}$/
 export const PAYMENT_URL = /\/checkout\/[0-9a-f-]{36}\/bayar$/
@@ -9,26 +25,47 @@ const NAVIGATION = { timeout: 30_000 }
 
 const digits = (length: number) => Array.from({ length }, () => Math.floor(Math.random() * 10)).join("")
 
+// Endings with a scripted mock result (README "Mode uji"). Random numbers must avoid them.
+const SCENARIO_ENDING = /(0000|1111|2222|3333|4444|5555|9999)$/
+
 /**
- * Random Telkomsel number, so parallel runs never share orders or rate-limit buckets.
- * Mock rules: ending 1111 makes the supplier reject after payment.
+ * Random number with the given prefix and length, so parallel runs never share orders or rate-limit
+ * buckets. Pass `ending` to pick a mock scenario, e.g. "1111" for a refund.
  */
-export function telkomselNumber(ending?: string): string {
-  const body = `0812${digits(8)}`
-  return ending ? body.slice(0, -ending.length) + ending : body.replace(/(0000|1111|9999)$/, "5678")
+export function testNumber(prefix: string, length: number, ending?: string): string {
+  const body = prefix + digits(length - prefix.length)
+  return ending ? body.slice(0, -ending.length) + ending : body.replace(SCENARIO_ENDING, "5678")
 }
 
-/** Random 12-digit PLN meter that the mock accepts (not ending 0000 or 9999). */
-export function plnMeter(): string {
-  return `5321${digits(4)}${String(1000 + Math.floor(Math.random() * 8000))}`
-}
+export const telkomselNumber = (ending?: string) => testNumber("0812", 12, ending)
 
+/** 12-digit number that works as a PLN meter or a PLN postpaid customer ID. */
+export const plnMeter = (ending?: string) => testNumber("5321", 12, ending)
+
+/** The active widget panel. `:visible` skips the hidden copy of the previous page that Next keeps mounted. */
 export function widget(page: Page) {
-  return page.locator("[data-widget-active]")
+  return page.locator("[data-widget-active]:visible")
 }
 
-export async function buyFromWidget(page: Page) {
-  await widget(page).getByRole("button", { name: "Beli Sekarang" }).first().click()
+/**
+ * Taps a check button until its request goes out. Forms ignore a tap made before hydration (ClientForm),
+ * so a visitor on a slow phone taps again; product pages are often still hydrating in `next dev`.
+ */
+export async function tapUntilRequest(page: Page, button: Locator, apiPath: string) {
+  await expect(async () => {
+    const request = page.waitForRequest((candidate) => new URL(candidate.url()).pathname === apiPath, { timeout: 5_000 })
+    await button.click()
+    await request
+  }).toPass({ timeout: 60_000 })
+}
+
+/** Presses Cek on the active customer-number form. */
+export async function pressCheck(page: Page) {
+  await tapUntilRequest(page, widget(page).getByRole("button", { name: "Cek", exact: true }), "/api/inquiry")
+}
+
+export async function buyFromWidget(page: Page, label = "Beli Sekarang") {
+  await widget(page).getByRole("button", { name: label }).first().click()
   await expect(page).toHaveURL(ORDER_URL, NAVIGATION)
 }
 
@@ -63,8 +100,8 @@ export function orderIdFrom(page: Page): string {
   return match[0]
 }
 
-/** Creates a paid pulsa order through the API, for tests that start after checkout. */
-export async function paidOrderViaApi(request: APIRequestContext, phone: string): Promise<string> {
+/** Creates an order through the API and confirms it with QRIS, for tests that start at payment. */
+export async function confirmedOrderViaApi(request: APIRequestContext, phone: string): Promise<string> {
   const created = await request.post("/api/orders", { data: { sku: "pulsa-telkomsel-10000", customerNo: phone } })
   expect(created.status()).toBe(201)
   const { order } = (await created.json()) as { order: { id: string; quote: { total: number } } }
@@ -72,7 +109,13 @@ export async function paidOrderViaApi(request: APIRequestContext, phone: string)
     data: { paymentMethod: "qris", shownTotal: order.quote.total, idempotencyKey: crypto.randomUUID() },
   })
   expect(confirmed.status()).toBe(200)
-  const paid = await request.post("/api/dev/simulate-payment", { data: { orderId: order.id, outcome: "berhasil" } })
-  expect(paid.status()).toBe(200)
   return order.id
+}
+
+/** Creates a paid pulsa order through the API, for tests that start after checkout. */
+export async function paidOrderViaApi(request: APIRequestContext, phone: string): Promise<string> {
+  const id = await confirmedOrderViaApi(request, phone)
+  const paid = await request.post("/api/dev/simulate-payment", { data: { orderId: id, outcome: "berhasil" } })
+  expect(paid.status()).toBe(200)
+  return id
 }

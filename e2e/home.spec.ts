@@ -1,5 +1,5 @@
-import { expect, test, type Page } from "@playwright/test"
-import { plnMeter, telkomselNumber, widget } from "./helpers"
+import type { Page } from "@playwright/test"
+import { expect, test, plnMeter, telkomselNumber, widget } from "./helpers"
 
 async function expandedState(page: Page, name: string) {
   const cdp = await page.context().newCDPSession(page)

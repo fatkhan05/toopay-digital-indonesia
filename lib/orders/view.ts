@@ -10,13 +10,19 @@ export function toOrderView(order: Order, now: number = Date.now()): OrderView {
   return {
     id: order.id,
     status: order.status,
+    sku: order.sku,
+    serviceSlug: order.serviceSlug,
     kind: order.kind,
     productLabel: order.productLabel,
     customerNo: order.customerNo,
+    zoneId: order.zoneId,
     customerName: order.customerName,
     details: order.details,
+    billLines: order.billLines,
     quote: order.quote,
+    promoCode: order.promo?.code,
     contactPhone: order.contactPhone,
+    contactEmail: order.contactEmail,
     payment:
       order.payment && method
         ? {

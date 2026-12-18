@@ -1,8 +1,10 @@
 import Link from "next/link"
 import { buttonVariants } from "@/components/ui/button"
 import { paymentMethods } from "@/data/payment-methods"
+import { getService } from "@/data/products"
 import { cn } from "cn"
 import { QuickTransactionWidget } from "./quick-transaction-widget"
+import { homeTabs } from "./widget/tabs"
 
 const subheadline =
   "Beli pulsa, token listrik, isi saldo e-wallet, dan bayar tagihan tanpa perlu daftar akun. Nama pelanggan dan total biaya tampil sebelum Anda bayar."
@@ -39,7 +41,7 @@ export function Hero({ isMock }: { isMock: boolean }) {
         </div>
 
         <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
-          <QuickTransactionWidget isMock={isMock} />
+          <QuickTransactionWidget tabs={homeTabs({ showGame: Boolean(getService("game")) })} isMock={isMock} />
         </div>
 
         <div className="flex flex-col gap-6 lg:col-start-1 lg:row-start-2 lg:self-start">

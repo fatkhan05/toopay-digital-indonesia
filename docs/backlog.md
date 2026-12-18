@@ -13,17 +13,12 @@ Hal yang sudah diputuskan untuk Phase 3. Untuk syarat launch lainnya (supplier a
 - Batas ini dicatat per order di penyimpanan bersama (database), bukan di memori proses, supaya tetap berlaku kalau server lebih dari satu instance.
 - Unit test dengan jam palsu: dua pembacaan berjarak 5 detik memanggil supplier sekali, berjarak 16 detik memanggil dua kali.
 
-## 2. Validasi kode promo di checkout
+## 2. Aktifkan promo
 
-Selama belum ada, `promosEnabled` di `data/site.ts` tetap `false`, sehingga banner promo, tombol salin kode, dan menu "Promo" tidak tampil di production.
-
-**Yang harus dibuat.**
-- Kolom kode promo di halaman checkout (opsional, bisa dikosongkan).
-- Aturan promo di server: masa berlaku, minimal transaksi, produk yang termasuk, kuota, satu kode per transaksi.
-- Diskon dihitung ulang di server saat order dibuat dan saat konfirmasi, sama seperti harga. Nilai diskon dari client tidak pernah dipakai.
-- Pesan yang jelas kalau kode tidak berlaku, habis kuota, atau belum memenuhi minimal transaksi.
-- Rate limit percobaan kode supaya kode tidak bisa ditebak.
-- Isi `[KODE_PROMO]` dan `[tanggal]` di `data/promos.ts`, lengkapi bagian Promo di Syarat & Ketentuan, lalu set `promosEnabled: true`.
+Kolom kode promo, aturan di server (masa berlaku, minimal transaksi, produk, kuota, satu kode per pesanan), diskon yang dihitung ulang saat konfirmasi, dan rate limit sudah ada sejak Phase 2.6 (`lib/orders/promo.ts`). Yang tersisa:
+- Isi `[KODE_PROMO]` dan `[tanggal]` di `data/promos.ts` beserta `rule` sungguhan.
+- Kuota dihitung dari order di memori. Setelah ada database, hitung dari tabel order dengan penguncian baris.
+- Lengkapi bagian Promo di Syarat & Ketentuan, lalu set `promosEnabled: true`.
 
 ## 3. Cakupan cek placeholder untuk halaman struk
 
@@ -48,13 +43,13 @@ Di mode standar, Chrome baru menampilkan frame pertama sekitar 1 detik setelah h
 - Setelah repo punya remote GitHub, tambahkan Lighthouse CI (lhci) di GitHub Actions: build produksi, 3 run mobile, mode laporan (tidak menggagalkan CI). Belum dibuat karena repo ini belum punya remote.
 - Kalau TBT tetap di atas 300 ms, sisa terbesar adalah hidrasi React. Kandidat berikutnya: tab widget (Radix Tabs) diganti tombol native, dan `cn` (10 KB) dikeluarkan dari komponen yang ada di beranda.
 
-## 5. Konten SEO `/produk/*` setelah supplier asli terpasang
+## 5. Indeks `/produk/*` setelah supplier asli terpasang
 
-Halaman `/produk/*` masih stub dan noindex. Kontennya (daftar harga, biaya admin, formulir per produk, FAQ khusus produk, title dan meta description) dikerjakan **setelah** harga dan daftar produk diambil dari supplier asli, bukan dari mock. Harga contoh tidak boleh muncul di halaman yang diindeks.
+Sejak Phase 2.6 halaman `/produk/*` sudah berfungsi: formulir beli, daftar harga dan biaya admin, langkah transaksi, FAQ khusus produk, title dan meta description (`data/product-pages.ts`). Halamannya tetap noindex dan di luar sitemap karena harganya masih harga contoh dari mock. Harga contoh tidak boleh muncul di halaman yang diindeks.
 
-Voucher Game ikut menunggu: `gameEnabled: false` di `data/site.ts` menyembunyikan kartu, halaman, dan semua link-nya di production sampai produk dan alur belinya ada.
+Setelah harga diambil dari supplier asli: baca ulang jawaban FAQ (beberapa menggambarkan perilaku mock, misalnya denda dan jumlah bulan), tambahkan rute ke `INDEXABLE_ROUTES` di `lib/routes.ts`, lalu hapus `robots: noIndex` di `app/produk/[slug]/page.tsx`.
 
-Langkah penutup per halaman ada di README, daftar periksa launch ("Lengkapi konten SEO `/produk/*` lalu hapus noindex-nya").
+Voucher Game tetap di balik `gameEnabled: false` di `data/site.ts`: kartu, halaman (404 dari `proxy.ts`), dan semua link-nya tidak ada di production sampai produk game dari supplier dan S&K-nya siap.
 
 ## 6. Test hanya boleh menyentuh sandbox supplier
 

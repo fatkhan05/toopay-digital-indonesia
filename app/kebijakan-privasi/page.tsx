@@ -17,12 +17,13 @@ const sections: LegalSection[] = [
     title: "Data yang kami terima",
     body: (
       <ul>
-        <li>Nomor tujuan transaksi: nomor HP, nomor meter, ID pelanggan, atau nomor akun e-wallet.</li>
-        <li>Nama pelanggan dan detail tagihan yang dikirim oleh biller saat nomor dicek, misalnya untuk token PLN dan BPJS.</li>
-        <li>Nomor HP yang Anda isi saat checkout, jika Anda mengisinya.</li>
+        <li>Nomor tujuan transaksi: nomor HP, nomor meter, ID pelanggan, nomor VA BPJS, nomor akun e-wallet, atau ID akun game.</li>
+        <li>Nama pelanggan, nama pemilik akun, atau nickname, beserta detail tagihan yang dikirim oleh biller saat nomor dicek.</li>
+        <li>Nomor WhatsApp dan email yang Anda isi saat checkout, jika Anda mengisinya. Keduanya dipakai untuk mengirim struk. Nomor WhatsApp juga bisa dipakai untuk cek status.</li>
+        <li>Kode promo yang Anda pakai, jika ada.</li>
         <li>Metode pembayaran yang Anda pilih. Data kartu, rekening, PIN, dan OTP diproses oleh {site.paymentPartner}, bukan oleh {site.name}.</li>
-        <li>Alamat IP, dipakai untuk membatasi percobaan cek status yang berulang.</li>
-        <li>[ISI: data lain jika nanti ditambahkan, misalnya email, akun pengguna, atau alat analitik.]</li>
+        <li>Alamat IP, dipakai untuk membatasi percobaan cek status, cek akun, dan kode promo yang berulang.</li>
+        <li>[ISI: data lain jika nanti ditambahkan, misalnya akun pengguna atau alat analitik.]</li>
       </ul>
     ),
   },
@@ -32,7 +33,7 @@ const sections: LegalSection[] = [
     body: (
       <ul>
         <li>Memproses pesanan dan mengirimkannya ke penyedia produk.</li>
-        <li>Menampilkan status transaksi dan struk.</li>
+        <li>Menampilkan status transaksi dan struk, dan mengirim struk ke WhatsApp atau email yang Anda isi.</li>
         <li>Menangani pertanyaan dan keluhan melalui CS.</li>
         <li>Mencegah penyalahgunaan layanan.</li>
         <li>[ISI: tujuan lain, jika ada.]</li>

@@ -102,6 +102,11 @@ export function planRoutes(appRoutes, prerendered, samples = {}) {
       urls.push({ route, path: "/__cek-placeholder-tidak-ada", expectStatus: 404 })
       continue
     }
+    // Development tools: proxy.ts must answer 404 in a production build, so the scan checks that too.
+    if (route.startsWith("/dev/")) {
+      urls.push({ route, path: route, expectStatus: 404 })
+      continue
+    }
     if (!route.includes("[")) {
       urls.push({ route, path: route, expectStatus: 200 })
       continue

@@ -1,5 +1,4 @@
-import { expect, test } from "@playwright/test"
-import { chooseRadio, paidOrderViaApi, telkomselNumber } from "./helpers"
+import { expect, test, chooseRadio, paidOrderViaApi, telkomselNumber } from "./helpers"
 
 test.describe("cek status", () => {
   test("dengan nomor pesanan lengkap: tampil status dan tautan struk", async ({ page, request }) => {

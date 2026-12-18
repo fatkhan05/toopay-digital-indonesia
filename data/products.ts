@@ -5,7 +5,7 @@ import { isDevelopment, site } from "./site"
 
 export type ServiceSlug = "pulsa" | "pln" | "pdam" | "bpjs" | "e-wallet" | "internet" | "game"
 
-export type WidgetTab = "pulsa" | "data" | "pln" | "tagihan" | "ewallet"
+export type WidgetTab = "pulsa" | "data" | "pln" | "tagihan" | "ewallet" | "game"
 
 export type Service = {
   slug: ServiceSlug
@@ -15,8 +15,8 @@ export type Service = {
   description: string
   /** Extra words people type in search, e.g. "token" for PLN. */
   keywords: string[]
-  /** The widget tab a visitor most likely wants. Game vouchers have no widget tab yet. */
-  widgetTab?: WidgetTab
+  /** The widget tab a visitor most likely wants. */
+  widgetTab: WidgetTab
 }
 
 const allServices: Service[] = [
@@ -72,8 +72,9 @@ const allServices: Service[] = [
     slug: "game",
     name: "Voucher Game",
     shortName: "Game",
-    description: "Top up diamond, UC, dan voucher game",
-    keywords: ["game", "diamond", "voucher", "uc", "top up game"],
+    description: "Top up diamond dan voucher game",
+    keywords: ["game", "diamond", "voucher", "top up game", "mobile legends", "free fire", "genshin"],
+    widgetTab: "game",
   },
 ]
 
@@ -93,4 +94,16 @@ export function searchServices(query: string): Service[] {
       service.description.toLowerCase().includes(q) ||
       service.keywords.some((keyword) => keyword.includes(q))
   )
+}
+
+/** The service an order belongs to, from its SKU. Promo rules and "Beli lagi" use it. */
+export function serviceSlugForSku(sku: string): ServiceSlug | undefined {
+  if (sku.startsWith("pulsa-") || sku.startsWith("data-")) return "pulsa"
+  if (sku.startsWith("pln-") || sku === "bill-pln-pascabayar") return "pln"
+  if (sku.startsWith("bill-bpjs-")) return "bpjs"
+  if (sku.startsWith("bill-pdam-")) return "pdam"
+  if (sku.startsWith("bill-internet-")) return "internet"
+  if (sku.startsWith("ewallet-")) return "e-wallet"
+  if (sku.startsWith("game-")) return "game"
+  return undefined
 }

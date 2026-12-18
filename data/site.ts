@@ -42,6 +42,8 @@ export const site = {
   csResponseMinutes: "[x]",
   paymentPartner: "[PAYMENT_PARTNER]",
   refundDays: "[x]",
+  /** Longest a paid order may stay "Diproses" before the supplier settles it, shown when processing is slow. */
+  processingMaxHours: "[x]",
 
   /** Daftar/Masuk stay hidden until accounts exist: the site is guest checkout first. */
   authEnabled: false,

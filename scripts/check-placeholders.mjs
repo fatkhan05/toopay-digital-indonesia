@@ -82,7 +82,8 @@ async function postJson(url, body) {
  * The /transaksi page shows only after payment, which production cannot simulate: it is reported, not scanned.
  */
 async function orderSamples(base) {
-  const samples = {}
+  // Unknown product slugs must be a real 404 from the first request (proxy.ts), not a 200 shell.
+  const samples = { "/produk/[slug]": [{ path: "/produk/tidak-ada", expectStatus: 404, note: "slug tidak dikenal" }] }
   const notes = []
   try {
     const pulsa = await postJson(`${base}/api/orders`, { sku: "pulsa-telkomsel-10000", customerNo: "081234567890" })

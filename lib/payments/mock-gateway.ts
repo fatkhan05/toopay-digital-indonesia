@@ -25,7 +25,8 @@ export class MockPaymentGateway implements PaymentGateway {
       case "va":
         return { reference, instructions: { kind: "va", bankName: method.name, accountNumber: `8808${digitsFrom(orderId, 12)}` } }
       case "ewallet":
-        return { reference, instructions: { kind: "ewallet", walletName: method.name } }
+        // The real partner returns a deeplink into the wallet app. The mock link only marks the page.
+        return { reference, instructions: { kind: "ewallet", walletName: method.name, appUrl: `#mock-buka-${method.id}`, qrString: `MOCK-QR-${orderId}` } }
     }
   }
 }

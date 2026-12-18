@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { notify } from "@/lib/toast"
 import { Loader2Icon } from "lucide-react"
 import { newsletterForm } from "@/lib/forms"
+import { ClientForm } from "@/components/shared/client-form"
 
 type FormValues = { email: string }
 
@@ -38,7 +39,7 @@ export function NewsletterForm({ isTestMode }: { isTestMode: boolean }) {
   const error = errors.email?.message ?? serverError
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-2">
+    <ClientForm onSubmit={onSubmit} noValidate className="flex flex-col gap-2">
       <label htmlFor="newsletter-email" className="text-sm font-semibold text-white">
         Email untuk info promo
       </label>
@@ -66,6 +67,6 @@ export function NewsletterForm({ isTestMode }: { isTestMode: boolean }) {
       <p id="newsletter-error" role="alert" className="min-h-5 text-sm font-medium text-danger-on-navy">
         {error}
       </p>
-    </form>
+    </ClientForm>
   )
 }

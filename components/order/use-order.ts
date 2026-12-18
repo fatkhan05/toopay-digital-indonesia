@@ -70,3 +70,10 @@ export function useRemaining(deadline: string, serverNow: string): number | null
   const now = useSyncExternalStore(subscribeSecond, currentSecond, () => null)
   return now === null ? null : Math.max(0, Date.parse(deadline) - (now + skew))
 }
+
+/** Milliseconds since `since` on the server clock, ticking every second. Null during server rendering. */
+export function useElapsed(since: string | undefined, serverNow: string): number | null {
+  const [skew] = useState(() => (typeof window === "undefined" ? 0 : Date.parse(serverNow) - Date.now()))
+  const now = useSyncExternalStore(subscribeSecond, currentSecond, () => null)
+  return now === null || !since ? null : Math.max(0, now + skew - Date.parse(since))
+}

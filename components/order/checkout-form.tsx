@@ -3,40 +3,59 @@
 import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useForm } from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import type { z } from "zod/mini"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { PAYMENT_GROUPS, paymentMethods } from "@/data/payment-methods"
+import { PAYMENT_GROUPS, feeLabel, getPaymentMethod, paymentMethods } from "@/data/payment-methods"
 import { formatRupiah } from "@/lib/format"
-import type { PriceChange } from "@/lib/orders/pricing"
+import { buildQuote, withAdjustments, type PriceChange, type Quote } from "@/lib/orders/pricing"
 import type { OrderView } from "@/lib/orders/types"
 import { checkoutForm } from "@/lib/forms"
+import { BuyAgainLink } from "./buy-again-link"
 import { OrderDetails } from "./order-details"
 import { PriceBreakdown } from "./price-breakdown"
+import { PromoField } from "./promo-field"
+import { ClientForm } from "@/components/shared/client-form"
 
 type FormInput = z.input<typeof checkoutForm>
 type FormOutput = z.output<typeof checkoutForm>
 
 type ConfirmResponse = { order?: OrderView; error?: string; code?: string; priceChange?: PriceChange }
 
-export function CheckoutForm({ order, isMock }: { order: OrderView; isMock: boolean }) {
+/** The server's quote for the item (with any discount) plus the fee of the method the buyer is looking at. */
+function previewQuote(quote: Quote, methodId: string | undefined): Quote {
+  const base = buildQuote({ price: quote.price, penalty: quote.penalty, adminFee: quote.adminFee })
+  return withAdjustments(base, { discount: quote.discount, fee: methodId ? getPaymentMethod(methodId)?.fee : undefined })
+}
+
+type Props = { order: OrderView; isMock: boolean; promoEnabled: boolean }
+
+export function CheckoutForm({ order, isMock, promoEnabled }: Props) {
   const router = useRouter()
   const [quote, setQuote] = useState(order.quote)
+  const [promoCode, setPromoCode] = useState(order.promoCode)
   const [priceChange, setPriceChange] = useState<PriceChange | null>(null)
   const [serverError, setServerError] = useState<string | null>(null)
   const [leaving, setLeaving] = useState(false)
   // One key per visit: a retried or double-submitted request is recognised by the server as the same payment.
   const [idempotencyKey, setIdempotencyKey] = useState<string | null>(null)
-  const askContactPhone = order.kind === "pln" || order.kind === "bill"
 
   const form = useForm<FormInput, unknown, FormOutput>({
     resolver: zodResolver(checkoutForm),
-    defaultValues: { paymentMethod: undefined, contactPhone: "" },
+    defaultValues: { paymentMethod: undefined, contactPhone: "", contactEmail: "" },
   })
   const { errors, isSubmitting } = form.formState
+  const methodId = useWatch({ control: form.control, name: "paymentMethod" })
+  const method = methodId ? getPaymentMethod(methodId) : undefined
+  const shown = previewQuote(quote, methodId)
+
+  function takeOrder(next: OrderView) {
+    setQuote(next.quote)
+    setPromoCode(next.promoCode)
+    setPriceChange(null)
+  }
 
   async function onSubmit(values: FormOutput) {
     const key = idempotencyKey ?? crypto.randomUUID()
@@ -46,7 +65,7 @@ export function CheckoutForm({ order, isMock }: { order: OrderView; isMock: bool
       const response = await fetch(`/api/orders/${order.id}/confirm`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...values, shownTotal: quote.total, idempotencyKey: key }),
+        body: JSON.stringify({ ...values, shownTotal: previewQuote(quote, values.paymentMethod).total, idempotencyKey: key }),
       })
       const data = (await response.json().catch(() => ({}))) as ConfirmResponse
 
@@ -57,10 +76,12 @@ export function CheckoutForm({ order, isMock }: { order: OrderView; isMock: bool
         return
       }
       if (data.code === "price_changed" && data.order && data.priceChange) {
-        setQuote(data.order.quote)
+        takeOrder(data.order)
         setPriceChange(data.priceChange)
         return
       }
+      // A promo that stopped applying was removed by the server; show the new total with the reason.
+      if (data.code?.startsWith("promo_") && data.order) takeOrder(data.order)
       setServerError(data.error ?? "Pembayaran belum bisa dibuat. Coba lagi sebentar lagi.")
     } catch {
       setServerError("Koneksi terputus. Periksa internet Anda lalu coba lagi.")
@@ -70,20 +91,22 @@ export function CheckoutForm({ order, isMock }: { order: OrderView; isMock: bool
   const busy = isSubmitting || leaving
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-6">
+    <ClientForm onSubmit={form.handleSubmit(onSubmit)} noValidate className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-6">
       <div className="flex flex-col gap-4">
         <section aria-labelledby="pesanan-title" className="rounded-card border border-line bg-white p-5 sm:p-6">
           <div className="flex items-center justify-between gap-3">
             <h2 id="pesanan-title" className="text-sm font-semibold text-ink-muted">
               Pesanan Anda
             </h2>
-            <Link href="/#beli" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand underline-offset-4 hover:underline">
+            <BuyAgainLink order={order} className="inline-flex min-h-11 items-center text-sm font-semibold text-brand underline-offset-4 hover:underline">
               Ubah pesanan
-            </Link>
+            </BuyAgainLink>
           </div>
           <OrderDetails order={order} className="mt-1" />
           {order.customerName && (
-            <p className="mt-4 rounded-xl bg-brand-soft px-4 py-3 text-sm leading-relaxed text-ink">Pastikan nama pelanggan di atas sesuai sebelum membayar.</p>
+            <p className="mt-4 rounded-xl bg-brand-soft px-4 py-3 text-sm leading-relaxed text-ink">
+              Pastikan {order.kind === "game" ? "nickname" : order.kind === "ewallet" ? "nama akun" : "nama pelanggan"} di atas sesuai sebelum membayar.
+            </p>
           )}
         </section>
 
@@ -100,15 +123,19 @@ export function CheckoutForm({ order, isMock }: { order: OrderView; isMock: bool
                 </p>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                   {paymentMethods
-                    .filter((method) => method.kind === group.kind)
-                    .map((method) => (
+                    .filter((item) => item.kind === group.kind)
+                    .map((item) => (
                       <label
-                        key={method.id}
+                        key={item.id}
                         data-placeholder="payment-logo"
-                        className="flex h-12 items-center justify-center rounded-xl border border-line bg-white px-3 text-[15px] font-bold text-ink transition-colors hover:border-brand/60 has-checked:border-brand has-checked:bg-brand-soft has-checked:text-brand has-focus-visible:outline-solid has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand/45"
+                        className="flex min-h-14 flex-col items-center justify-center rounded-xl border border-line bg-white px-3 py-2 text-[15px] font-bold text-ink transition-colors hover:border-brand/60 has-checked:border-brand has-checked:bg-brand-soft has-checked:text-brand has-focus-visible:outline-solid has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand/45"
                       >
-                        <input type="radio" value={method.id} className="sr-only" {...form.register("paymentMethod")} />
-                        {method.name}
+                        {/* The name is the method; the fee is read as its description, not as part of the name. */}
+                        <input type="radio" value={item.id} aria-label={item.name} aria-describedby={`fee-${item.id}`} className="sr-only" {...form.register("paymentMethod")} />
+                        {item.name}
+                        <span id={`fee-${item.id}`} className="text-xs font-semibold text-ink-muted">
+                          {feeLabel(item.fee)}
+                        </span>
                       </label>
                     ))}
                 </div>
@@ -120,48 +147,92 @@ export function CheckoutForm({ order, isMock }: { order: OrderView; isMock: bool
               {errors.paymentMethod.message}
             </p>
           )}
+          {isMock && <p className="mt-4 text-[13px] text-ink-muted">Biaya metode bayar di atas contoh, menunggu kontrak payment gateway.</p>}
         </fieldset>
 
-        {askContactPhone && (
-          <div className="rounded-card border border-line bg-white p-5 sm:p-6">
-            <Label htmlFor="contact-phone" className="text-base font-bold text-ink">
-              Nomor HP <span className="font-normal text-ink-muted">(opsional)</span>
-            </Label>
-            <p id="contact-phone-hint" className="mt-1 text-sm text-ink-muted">
-              Supaya pesanan ini bisa dicek dengan nomor HP, tanpa nomor pesanan.
-            </p>
-            <Input
-              id="contact-phone"
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel"
-              placeholder="Contoh: 0812 3456 7890"
-              className="mt-3"
-              aria-invalid={errors.contactPhone ? true : undefined}
-              aria-describedby={errors.contactPhone ? "contact-phone-error" : "contact-phone-hint"}
-              {...form.register("contactPhone")}
-            />
-            {errors.contactPhone && (
-              <p id="contact-phone-error" role="alert" className="mt-2 text-sm font-medium text-danger">
-                {errors.contactPhone.message}
-              </p>
-            )}
+        <div className="rounded-card border border-line bg-white p-5 sm:p-6">
+          <p className="text-base font-bold text-ink">
+            Kirim struk <span className="font-normal text-ink-muted">(opsional)</span>
+          </p>
+          <p className="mt-1 text-sm text-ink-muted">Struk dikirim setelah transaksi selesai. Token dan nomor SN tetap hanya tampil di halaman struk.</p>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-2">
+              <label htmlFor="contact-phone" className="text-sm font-semibold text-ink">
+                Nomor WhatsApp
+              </label>
+              <Input
+                id="contact-phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                placeholder="Contoh: 0812 3456 7890"
+                aria-invalid={errors.contactPhone ? true : undefined}
+                aria-describedby={errors.contactPhone ? "contact-phone-error" : "contact-phone-hint"}
+                {...form.register("contactPhone")}
+              />
+              {errors.contactPhone ? (
+                <p id="contact-phone-error" role="alert" className="text-sm font-medium text-danger">
+                  {errors.contactPhone.message}
+                </p>
+              ) : (
+                <p id="contact-phone-hint" className="text-[13px] text-ink-muted">
+                  Pesanan juga bisa dicek dengan nomor ini.
+                </p>
+              )}
+            </div>
+            <div className="flex flex-col gap-2">
+              <label htmlFor="contact-email" className="text-sm font-semibold text-ink">
+                Email
+              </label>
+              <Input
+                id="contact-email"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                placeholder="nama@email.com"
+                aria-invalid={errors.contactEmail ? true : undefined}
+                aria-describedby={errors.contactEmail ? "contact-email-error" : undefined}
+                {...form.register("contactEmail")}
+              />
+              {errors.contactEmail && (
+                <p id="contact-email-error" role="alert" className="text-sm font-medium text-danger">
+                  {errors.contactEmail.message}
+                </p>
+              )}
+            </div>
           </div>
-        )}
+        </div>
       </div>
 
-      <section aria-labelledby="rincian-title" className="rounded-card border border-line bg-white p-5 [--struk-bg:var(--canvas)] [--struk-inset:1.25rem] sm:p-6 sm:[--struk-inset:1.5rem] lg:sticky lg:top-24">
+      <section
+        aria-labelledby="rincian-title"
+        className="rounded-card border border-line bg-white p-5 [--struk-bg:var(--canvas)] [--struk-inset:1.25rem] sm:p-6 sm:[--struk-inset:1.5rem] lg:sticky lg:top-24"
+      >
         <h2 id="rincian-title" className="text-base font-bold text-ink">
           Rincian pembayaran
         </h2>
-        <PriceBreakdown quote={quote} className="mt-4" />
+        <PriceBreakdown quote={shown} priceLabel={order.kind === "bill" ? "Tagihan" : "Harga"} methodName={method?.name} promoCode={promoCode} className="mt-4" />
+
+        {promoEnabled && (
+          <div className="mt-5 border-t border-line pt-5">
+            <PromoField
+              orderId={order.id}
+              appliedCode={promoCode}
+              disabled={busy}
+              onChange={(next) => {
+                takeOrder(next)
+                setServerError(null)
+              }}
+            />
+          </div>
+        )}
 
         {priceChange && (
           <div role="alert" className="mt-4 rounded-xl bg-pending-soft px-4 py-3 text-sm leading-relaxed text-ink">
             <p className="font-bold">Harga berubah sejak ditampilkan</p>
             <p className="mt-1">
-              Sebelumnya {formatRupiah(priceChange.previousTotal)}, sekarang {formatRupiah(priceChange.currentTotal)} dari penyedia. Tekan tombol bayar lagi
-              kalau setuju dengan total baru.
+              Sebelumnya {formatRupiah(priceChange.previousTotal)}, sekarang {formatRupiah(priceChange.currentTotal)}. Tekan tombol bayar lagi kalau setuju dengan total
+              baru.
             </p>
           </div>
         )}
@@ -172,7 +243,7 @@ export function CheckoutForm({ order, isMock }: { order: OrderView; isMock: bool
         )}
 
         <Button type="submit" size="lg" className="mt-5 h-13 w-full text-[17px]" disabled={busy}>
-          {busy ? "Membuat pembayaran..." : `Bayar ${formatRupiah(quote.total)}`}
+          {busy ? "Membuat pembayaran..." : `Bayar ${formatRupiah(shown.total)}`}
         </Button>
         <p className="mt-3 text-center text-[13px] leading-snug text-ink-muted">
           Dengan membayar, Anda menyetujui{" "}
@@ -185,6 +256,6 @@ export function CheckoutForm({ order, isMock }: { order: OrderView; isMock: bool
           <p className="mt-3 rounded-lg bg-pending-soft px-3 py-2 text-[13px] leading-snug font-medium text-pending">Mode uji: tidak ada uang yang ditagih.</p>
         )}
       </section>
-    </form>
+    </ClientForm>
   )
 }
