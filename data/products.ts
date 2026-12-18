@@ -1,3 +1,5 @@
+import { isDevelopment, site } from "./site"
+
 // Public service catalogue: drives the service grid, header search, product pages and sitemap.
 // Prices and denominations come from the PPOB provider, never from this file.
 
@@ -17,7 +19,7 @@ export type Service = {
   widgetTab?: WidgetTab
 }
 
-export const services: Service[] = [
+const allServices: Service[] = [
   {
     slug: "pulsa",
     name: "Pulsa & Data",
@@ -74,6 +76,9 @@ export const services: Service[] = [
     keywords: ["game", "diamond", "voucher", "uc", "top up game"],
   },
 ]
+
+/** Services the site may show. Everything that lists or links to a service reads this, so a hidden one disappears everywhere. */
+export const services = allServices.filter((service) => service.slug !== "game" || site.gameEnabled || isDevelopment)
 
 export function getService(slug: string): Service | undefined {
   return services.find((service) => service.slug === slug)

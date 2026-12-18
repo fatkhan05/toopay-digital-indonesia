@@ -52,6 +52,11 @@ export const site = {
    * (Phase 3 backlog): a code nobody can redeem must not be shown to real buyers. Development still shows them.
    */
   promosEnabled: false,
+  /**
+   * Voucher Game: homepage card, /produk/game and every link to it. Off until game products and a way
+   * to buy them exist; until then the card would lead to a page that cannot sell anything. Development still shows it.
+   */
+  gameEnabled: false,
 
   badges,
   social,

@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { LegalPage, type LegalSection } from "@/components/legal/legal-page"
 import { SiteContact } from "@/components/legal/site-contact"
+import { getService } from "@/data/products"
 import { visiblePromos } from "@/data/promos"
 import { site } from "@/data/site"
 import { noIndex } from "@/lib/routes"
@@ -32,7 +33,7 @@ const sections: LegalSection[] = [
       <>
         <p>
           {site.name} menjual produk digital dan menerima pembayaran tagihan: pulsa, paket data, token listrik PLN, tagihan PLN, BPJS Kesehatan, PDAM, internet,
-          saldo e-wallet, dan voucher game.
+          {getService("game") ? " saldo e-wallet, dan voucher game." : " dan saldo e-wallet."}
         </p>
         <p>[ISI: peran {site.name} dalam transaksi, misalnya penjual kembali produk dari mitra penyedia, dan nama mitra penyedia jika boleh disebut.]</p>
       </>

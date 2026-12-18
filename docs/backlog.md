@@ -47,3 +47,21 @@ Di mode standar, Chrome baru menampilkan frame pertama sekitar 1 detik setelah h
 - Ambang keputusan: median Performance < 90 atau TBT > 300 ms berarti kandidat di bawah dikerjakan.
 - Setelah repo punya remote GitHub, tambahkan Lighthouse CI (lhci) di GitHub Actions: build produksi, 3 run mobile, mode laporan (tidak menggagalkan CI). Belum dibuat karena repo ini belum punya remote.
 - Kalau TBT tetap di atas 300 ms, sisa terbesar adalah hidrasi React. Kandidat berikutnya: tab widget (Radix Tabs) diganti tombol native, dan `cn` (10 KB) dikeluarkan dari komponen yang ada di beranda.
+
+## 5. Konten SEO `/produk/*` setelah supplier asli terpasang
+
+Halaman `/produk/*` masih stub dan noindex. Kontennya (daftar harga, biaya admin, formulir per produk, FAQ khusus produk, title dan meta description) dikerjakan **setelah** harga dan daftar produk diambil dari supplier asli, bukan dari mock. Harga contoh tidak boleh muncul di halaman yang diindeks.
+
+Voucher Game ikut menunggu: `gameEnabled: false` di `data/site.ts` menyembunyikan kartu, halaman, dan semua link-nya di production sampai produk dan alur belinya ada.
+
+Langkah penutup per halaman ada di README, daftar periksa launch ("Lengkapi konten SEO `/produk/*` lalu hapus noindex-nya").
+
+## 6. Test hanya boleh menyentuh sandbox supplier
+
+Begitu adapter supplier dan payment gateway asli dibuat, semua unit test dan E2E wajib memakai **sandbox** (atau mock), tidak pernah endpoint production. Satu transaksi uji ke production bisa memotong saldo deposit atau mengirim pulsa sungguhan.
+
+**Yang harus dibuat.**
+- Adapter memilih base URL dari variabel lingkungan terpisah per mode (mis. `PPOB_BASE_URL`), dengan default sandbox.
+- Pengaman di adapter: kalau `NODE_ENV=test`, `CI` terisi, atau proses berjalan di bawah Playwright, adapter menolak berjalan (melempar error) saat base URL bukan sandbox.
+- Kredensial sandbox dan production disimpan di variabel yang berbeda, dan CI hanya diberi kredensial sandbox.
+- Test yang memastikan pengaman itu bekerja: konfigurasi production di lingkungan test harus gagal sebelum ada request keluar.

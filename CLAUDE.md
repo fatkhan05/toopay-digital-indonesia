@@ -32,7 +32,7 @@ Performance budget for the homepage (Lighthouse mobile, production build): Perfo
 - **UI primitives:** shadcn/ui (Radix) in `components/ui/`. Prefer native elements (`<button>`, `<a href>`, `<input type="radio">`) over custom ARIA. The FAQ uses `<details>` and the desktop nav dropdowns use the Popover API (`popovertarget`), so neither hydrates.
 - **Placeholders:** content we do not have yet is written as a bracketed placeholder, for example `[NAMA PT]` or `[PAYMENT_PARTNER]`, and listed in the README. Never invent names, numbers, reviews or certifications.
 - **Feature flags** live in `data/site.ts`:
-  - `authEnabled` (Daftar/Masuk), `newsletterEnabled` and `promosEnabled` (banner, copy-code button, Promo nav link; read `visiblePromos`) default to `false`.
+  - `authEnabled` (Daftar/Masuk), `newsletterEnabled` and `promosEnabled` (banner, copy-code button, Promo nav link; read `visiblePromos`) and `gameEnabled` (Voucher Game card, `/produk/game` and its links; `services` in `data/products.ts` is already filtered) default to `false`. Each shows in development only.
   - Footer badges render only when `enabled: true`.
   - Testimonials render in production only when a real review exists.
 - **Indexing:** only a production deployment may be indexed (`lib/deployment.ts`: `VERCEL_ENV` or `DEPLOY_ENV` equal to `production`). Anything else gets `Disallow: /` in robots.txt, an `X-Robots-Tag: noindex` header (next.config.ts) and a noindex meta from the root layout. Local production builds are noindex too.
