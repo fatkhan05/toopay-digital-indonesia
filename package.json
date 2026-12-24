@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "check:placeholders": "node scripts/check-placeholders.mjs"
+    "check:placeholders": "node scripts/check-placeholders.mjs",
+    "df:check": "node scripts/df-check.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.22",

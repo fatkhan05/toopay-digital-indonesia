@@ -23,6 +23,7 @@ npm run dev                  # http://localhost:3000
 | `npm run test:e2e` | E2E (Playwright) di Chrome terpasang, ukuran layar 390px dan 1280px. Butuh `npm run dev`: dipakai ulang kalau sudah jalan |
 | `npm run build` | Build produksi |
 | `npm run check:placeholders` | Memindai HTML build produksi untuk placeholder (`[ISI ...]`, `[NAMA PT]`, `data-placeholder`, dan sejenisnya). Jalankan setelah `npm run build`. Default hanya laporan; `-- --strict` gagal kalau ada temuan (untuk CI/launch) |
+| `npm run df:check` | Memeriksa API Digiflazz asli dengan key development: saldo, price list, inquiry nomor uji, satu topup `testing: true`. Menolak jalan di test, CI, dan production. Beri jeda 5 menit antar-jalan (batas price list) |
 
 ## Variabel lingkungan
 
@@ -32,6 +33,7 @@ Lihat `.env.example`. Semua kunci API hanya dibaca di server, jangan diberi awal
 |---|---|
 | `PPOB_PROVIDER` | `mock` (default). Supplier PPOB yang dipakai |
 | `PPOB_USERNAME`, `PPOB_API_KEY` | Kredensial supplier asli |
+| `DIGIFLAZZ_USERNAME`, `DIGIFLAZZ_DEV_KEY`, `DIGIFLAZZ_PROD_KEY`, `DIGIFLAZZ_WEBHOOK_SECRET` | Kredensial Digiflazz, hanya di `.env.local`. IP mesin pemanggil harus di-whitelist di Digiflazz |
 | `PAYMENT_GATEWAY` | `mock` (default). Payment gateway yang dipakai |
 | `PAYMENT_GATEWAY_KEY` | Kunci payment gateway asli, juga untuk verifikasi webhook |
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | Nomor WhatsApp CS, format `6281234567890`. Tombol WhatsApp tersembunyi sampai diisi |
