@@ -46,6 +46,10 @@ Performance budget for the homepage (Lighthouse mobile, production build): Perfo
   - Token/SN appears only on `/transaksi/[orderId]`. Cek-status results are masked.
   - The payment simulator renders only when `NODE_ENV === "development"`; never ship it to production.
   - Store and rate limits are in memory on `globalThis` and marked TEMPORARY.
+- **Admin** (`app/admin`, `lib/admin`):
+  - Public pages live in `app/(site)` with the site header and footer; `/admin` has its own shell. Clerk is imported only under `app/admin`, `components/admin`, `lib/admin` and `proxy.ts`, never in the root layout.
+  - Access = signed in with Clerk **and** a verified primary email in `ADMIN_EMAILS`. Every function in `lib/admin/data.ts` calls `requireAdmin()` itself; server actions go through those functions.
+  - Pages receive `AdminOrderRow`/`AdminOrderDetail`, never `Order`: customer numbers masked, no token or SN. Searches are server actions so a phone number never reaches the URL.
 - **Legal pages** are templates with `[ISI: ...]` markers, noindex until a lawyer has reviewed them. Never write licence or certification claims that are not real.
 
 ## Design tokens

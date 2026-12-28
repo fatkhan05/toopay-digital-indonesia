@@ -1,4 +1,4 @@
-import { expect, test, chooseRadio, paidOrderViaApi, telkomselNumber } from "./helpers"
+import { expect, test, NAVIGATION, chooseRadio, paidOrderViaApi, telkomselNumber } from "./helpers"
 
 test.describe("cek status", () => {
   test("dengan nomor pesanan lengkap: tampil status dan tautan struk", async ({ page, request }) => {
@@ -13,7 +13,7 @@ test.describe("cek status", () => {
     await expect(result.getByText("Pulsa Telkomsel 10.000")).toBeVisible()
     await expect(result.getByText(`${phone.slice(0, 4)}****${phone.slice(-4)}`)).toBeVisible()
     await result.getByRole("link", { name: "Lihat detail & struk" }).click()
-    await expect(page).toHaveURL(`/transaksi/${id}`)
+    await expect(page).toHaveURL(`/transaksi/${id}`, NAVIGATION)
   })
 
   test("dengan nomor HP + 4 karakter: nomor disamarkan, tanpa token dan tanpa ID lengkap", async ({ page, request }) => {

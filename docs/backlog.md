@@ -47,7 +47,7 @@ Di mode standar, Chrome baru menampilkan frame pertama sekitar 1 detik setelah h
 
 Sejak Phase 2.6 halaman `/produk/*` sudah berfungsi: formulir beli, daftar harga dan biaya admin, langkah transaksi, FAQ khusus produk, title dan meta description (`data/product-pages.ts`). Halamannya tetap noindex dan di luar sitemap karena harganya masih harga contoh dari mock. Harga contoh tidak boleh muncul di halaman yang diindeks.
 
-Setelah harga diambil dari supplier asli: baca ulang jawaban FAQ (beberapa menggambarkan perilaku mock, misalnya denda dan jumlah bulan), tambahkan rute ke `INDEXABLE_ROUTES` di `lib/routes.ts`, lalu hapus `robots: noIndex` di `app/produk/[slug]/page.tsx`.
+Setelah harga diambil dari supplier asli: baca ulang jawaban FAQ (beberapa menggambarkan perilaku mock, misalnya denda dan jumlah bulan), tambahkan rute ke `INDEXABLE_ROUTES` di `lib/routes.ts`, lalu hapus `robots: noIndex` di `app/(site)/produk/[slug]/page.tsx`.
 
 Voucher Game tetap di balik `gameEnabled: false` di `data/site.ts`: kartu, halaman (404 dari `proxy.ts`), dan semua link-nya tidak ada di production sampai produk game dari supplier dan S&K-nya siap.
 
@@ -60,3 +60,10 @@ Begitu adapter supplier dan payment gateway asli dibuat, semua unit test dan E2E
 - Pengaman di adapter: kalau `NODE_ENV=test`, `CI` terisi, atau proses berjalan di bawah Playwright, adapter menolak berjalan (melempar error) saat base URL bukan sandbox.
 - Kredensial sandbox dan production disimpan di variabel yang berbeda, dan CI hanya diberi kredensial sandbox.
 - Test yang memastikan pengaman itu bekerja: konfigurasi production di lingkungan test harus gagal sebelum ada request keluar.
+
+## 7. Lengkapi halaman admin
+
+Sudah ada: pesanan yang perlu ditangani, daftar, pencarian, detail, dan pencatatan refund. Menunggu supplier asli dan database:
+- Saldo Digiflazz terakhir dan peringatan jika menipis.
+- Produk hasil sinkron: status, produk yang belum terpetakan, harga modal dan margin.
+- Antrean `manual_review_queue`, dan catatan aksi admin yang tersimpan di database (sekarang catatan refund ikut hilang saat server dimulai ulang).

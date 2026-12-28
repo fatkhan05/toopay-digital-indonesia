@@ -34,6 +34,8 @@ Lihat `.env.example`. Semua kunci API hanya dibaca di server, jangan diberi awal
 | `PPOB_PROVIDER` | `mock` (default). Supplier PPOB yang dipakai |
 | `PPOB_USERNAME`, `PPOB_API_KEY` | Kredensial supplier asli |
 | `DIGIFLAZZ_USERNAME`, `DIGIFLAZZ_DEV_KEY`, `DIGIFLAZZ_PROD_KEY`, `DIGIFLAZZ_WEBHOOK_SECRET` | Kredensial Digiflazz, hanya di `.env.local`. IP mesin pemanggil harus di-whitelist di Digiflazz |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | Login admin lewat Clerk. Tanpa keduanya `/admin` tertutup |
+| `ADMIN_EMAILS` | Email yang boleh membuka `/admin`, dipisah koma. Kosong berarti tidak ada yang bisa masuk |
 | `PAYMENT_GATEWAY` | `mock` (default). Payment gateway yang dipakai |
 | `PAYMENT_GATEWAY_KEY` | Kunci payment gateway asli, juga untuk verifikasi webhook |
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | Nomor WhatsApp CS, format `6281234567890`. Tombol WhatsApp tersembunyi sampai diisi |
@@ -54,6 +56,19 @@ PREVIEW MODE: noindex aktif (DEPLOY_ENV=(kosong)). Kalau ini production, ...
 Kalau baris ini muncul di log deploy production, variabel lingkungannya belum diisi dan situs tidak akan muncul di Google. Build lokal tidak mencetaknya.
 
 Akibatnya build lokal (`npm run build && npm run start`) juga noindex. Skor SEO Lighthouse lokal dan di preview turun karena itu; itu disengaja.
+
+## Halaman admin
+
+`/admin` berisi pesanan yang perlu ditangani, daftar dan pencarian pesanan, detail pesanan, dan pencatatan refund.
+
+1. Buat aplikasi di https://dashboard.clerk.com, lalu salin kedua kunci dari menu **API keys** ke `.env.local`.
+2. Isi `ADMIN_EMAILS` dengan email yang boleh masuk.
+3. Di Clerk, ubah **Access mode** menjadi **Invite-only** dan undang admin dari sana, atau buat akunnya di **Users**. Tanpa ini orang lain tetap bisa membuat akun, walaupun akun itu ditolak di `/admin`.
+4. Untuk production, buat *production instance* di Clerk dan pakai kuncinya (`pk_live_`, `sk_live_`) di server production.
+
+Yang boleh masuk hanya email utama yang terverifikasi dan ada di `ADMIN_EMAILS` (`lib/admin/access.ts`). Pemeriksaannya ada di setiap fungsi `lib/admin/data.ts`, bukan hanya di `proxy.ts`.
+
+"Catat refund terkirim" hanya mencatat nomor referensi, waktu, dan email admin. Uangnya dikirim sendiri lewat bank atau payment gateway.
 
 ## Mengganti supplier dan payment gateway
 
@@ -181,8 +196,9 @@ Pengukuran Lighthouse di laptop pengembangan tidak stabil (skor 66–75 dan TBT 
 - [ ] Database menggantikan penyimpanan order dan rate limit di memori
 - [ ] Semua placeholder terisi, aset dari `public/icons/README.md` tersedia, `npm run check:placeholders -- --strict` lulus
 - [ ] Item `docs/backlog.md` selesai, terutama batas pengecekan status ke supplier
+- [ ] Clerk production instance terpasang, Access mode **Invite-only**, `ADMIN_EMAILS` terisi
 - [ ] Halaman legal ditinjau ahli hukum
-- [ ] Indeks `/produk/*` setelah harga dari supplier asli. Halamannya sudah berfungsi (formulir, harga, FAQ, title, meta description) tetapi masih menampilkan harga contoh. Baca ulang FAQ-nya, hapus `robots: noIndex` di `app/produk/[slug]/page.tsx`, lalu tambahkan path-nya ke `INDEXABLE_ROUTES` di `lib/routes.ts` (otomatis masuk sitemap)
+- [ ] Indeks `/produk/*` setelah harga dari supplier asli. Halamannya sudah berfungsi (formulir, harga, FAQ, title, meta description) tetapi masih menampilkan harga contoh. Baca ulang FAQ-nya, hapus `robots: noIndex` di `app/(site)/produk/[slug]/page.tsx`, lalu tambahkan path-nya ke `INDEXABLE_ROUTES` di `lib/routes.ts` (otomatis masuk sitemap)
 - [ ] Production terindeks: di Vercel otomatis (`VERCEL_ENV=production`); di host lain isi `DEPLOY_ENV=production`. Setelah go-live, cek `robots.txt` berisi `Allow: /` dan header `X-Robots-Tag` tidak ada
 - [ ] Median PSI mobile ≥ 90 dan TBT ≤ 300 ms (lihat "Deploy preview & ukur dengan PageSpeed Insights")
 - [ ] `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:e2e`, dan `npm run build` lulus

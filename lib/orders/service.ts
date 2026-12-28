@@ -35,6 +35,8 @@ export type OrderErrorCode =
   | "already_confirmed"
   | "price_changed"
   | "cannot_reorder"
+  | "refund_not_due"
+  | "refund_already_recorded"
   | "promo_disabled"
   | "promo_one_per_order"
   | PromoErrorCode
@@ -51,6 +53,8 @@ const HTTP_STATUS: Record<OrderErrorCode, number> = {
   already_confirmed: 409,
   price_changed: 409,
   cannot_reorder: 409,
+  refund_not_due: 409,
+  refund_already_recorded: 409,
   promo_disabled: 404,
   promo_one_per_order: 409,
   promo_not_found: 422,
@@ -509,6 +513,34 @@ export function createOrderService({
         throw new OrderError("cannot_reorder", "Pesanan ini masih berjalan atau sudah selesai, jadi tidak perlu dibuat ulang.", previous)
       }
       return createOrder({ sku: previous.sku, customerNo: previous.customerNo, zoneId: previous.zoneId })
+    },
+
+    /**
+     * Every order, newest first, for the admin pages. Applies payment deadlines but never asks the supplier:
+     * a list of processing orders must not turn into one supplier call per row.
+     */
+    async listOrders(): Promise<Order[]> {
+      const at = now()
+      const orders = await Promise.all(
+        store.all().map(async (order) => {
+          const deadline = order.status === "DRAFT" ? order.expiresAt : order.status === "MENUNGGU_PEMBAYARAN" ? order.payment?.expiresAt : undefined
+          return deadline !== undefined && at >= deadline ? ((await getOrder(order.id)) ?? order) : order
+        })
+      )
+      return orders.sort((a, b) => b.createdAt - a.createdAt)
+    },
+
+    /** Records that an admin sent the money back. It moves no money and does not change the order status. */
+    async recordRefund(id: string, input: { reference: string; recordedBy: string }): Promise<Order> {
+      return store.withLock(id, async () => {
+        const order = requireOrder(id)
+        if (order.status !== "REFUND_DIPROSES") throw new OrderError("refund_not_due", "Pesanan ini tidak sedang menunggu refund.", order)
+        if (order.refund) throw new OrderError("refund_already_recorded", "Refund pesanan ini sudah dicatat sebelumnya.", order)
+        const at = now()
+        const updated: Order = { ...order, refund: { ...input, sentAt: at }, updatedAt: at }
+        store.save(updated)
+        return updated
+      })
     },
 
     async lookupById(id: string): Promise<OrderSummary | null> {

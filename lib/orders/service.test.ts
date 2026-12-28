@@ -516,3 +516,36 @@ describe("lookup", () => {
     expect(await service.lookupById("00000000-0000-4000-8000-999999999999")).toBeNull()
   })
 })
+
+describe("admin", () => {
+  it("lists newest first, applies deadlines and never calls the supplier", async () => {
+    const first = await service.createOrder({ sku: PULSA.sku, customerNo: "081234567890" })
+    time += 1_000
+    const paid = await paidPulsaOrder("081234567891")
+    const submissions = provider.createCalls.length
+    provider.settle(paid.id, "success")
+
+    time += DRAFT_TTL_MS
+    const orders = await service.listOrders()
+    expect(orders.map((order) => [order.id, order.status])).toEqual([
+      [paid.id, "DIPROSES"],
+      [first.id, "KADALUARSA"],
+    ])
+    expect(provider.createCalls).toHaveLength(submissions)
+  })
+
+  it("records a refund once and leaves the status alone", async () => {
+    provider.supplierOutcome = "failed"
+    const order = await paidPulsaOrder()
+    const refund = { reference: "TRF-1", recordedBy: "admin@toopay.test" }
+
+    expect(await service.recordRefund(order.id, refund)).toMatchObject({ status: "REFUND_DIPROSES", refund: { ...refund, sentAt: time } })
+    await expect(service.recordRefund(order.id, { ...refund, reference: "TRF-2" })).rejects.toMatchObject({ code: "refund_already_recorded" })
+  })
+
+  it("refuses a refund for an order that is not waiting for one", async () => {
+    provider.supplierOutcome = "success"
+    const order = await paidPulsaOrder()
+    await expect(service.recordRefund(order.id, { reference: "TRF-1", recordedBy: "a" })).rejects.toMatchObject({ code: "refund_not_due" })
+  })
+})

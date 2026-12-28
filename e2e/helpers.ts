@@ -21,7 +21,7 @@ export const PAYMENT_URL = /\/checkout\/[0-9a-f-]{36}\/bayar$/
 export const STATUS_URL = /\/transaksi\/[0-9a-f-]{36}$/
 
 // Navigations go through `next dev`, which is much slower than a production build under two workers.
-const NAVIGATION = { timeout: 30_000 }
+export const NAVIGATION = { timeout: 30_000 }
 
 const digits = (length: number) => Array.from({ length }, () => Math.floor(Math.random() * 10)).join("")
 

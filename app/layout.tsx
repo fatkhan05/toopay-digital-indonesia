@@ -1,9 +1,5 @@
 import type { Metadata, Viewport } from "next"
 import { Plus_Jakarta_Sans } from "next/font/google"
-import { SiteFooter } from "@/components/layout/site-footer"
-import { SiteHeader } from "@/components/layout/site-header"
-import { ToasterHost } from "@/components/layout/toaster-host"
-import { WhatsAppButton } from "@/components/layout/whatsapp-button"
 import { site } from "@/data/site"
 import { isProductionDeployment } from "@/lib/deployment"
 import "./globals.css"
@@ -46,21 +42,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="id" className={jakarta.variable}>
-      <body className="flex min-h-dvh flex-col">
-        <a
-          href="#konten"
-          className="sr-only z-50 rounded-xl bg-brand px-4 py-3 font-semibold text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
-        >
-          Langsung ke konten
-        </a>
-        <SiteHeader />
-        <main id="konten" className="flex-1">
-          {children}
-        </main>
-        <SiteFooter />
-        <WhatsAppButton />
-        <ToasterHost />
-      </body>
+      <body className="flex min-h-dvh flex-col">{children}</body>
     </html>
   )
 }

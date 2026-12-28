@@ -57,6 +57,16 @@ export type Order = {
   paidAt?: number
   finishedAt?: number
   history: { status: OrderStatus; at: number }[]
+  /** Set by an admin once the money was sent back. The order itself stays REFUND_DIPROSES. */
+  refund?: RefundRecord
+}
+
+export type RefundRecord = {
+  sentAt: number
+  /** Transfer or gateway reference, so the refund can be traced. */
+  reference: string
+  /** Email of the admin who recorded it. */
+  recordedBy: string
 }
 
 /** What the holder of the full order ID sees: checkout, payment and receipt pages. */
